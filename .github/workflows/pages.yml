@@ -1,4 +1,4 @@
-name: Publicar Cerca de Aquí en GitHub Pages
+name: Publicar Cerca de Ti en GitHub Pages
 
 on:
   push:
@@ -23,14 +23,22 @@ jobs:
     steps:
       - name: Descargar código
         uses: actions/checkout@v4
+
+      - name: Comprobar archivos del sitio
+        run: |
+          test -s cerca-de-aqui/index.html
+          test -s cerca-de-aqui/directory.js
+          test -s cerca-de-aqui/admin.js
+          node --check cerca-de-aqui/directory.js
+          node --check cerca-de-aqui/admin.js
+
       - name: Preparar GitHub Pages
         uses: actions/configure-pages@v5
+
+      - name: Subir sitio estático
+        uses: actions/upload-pages-artifact@v4
         with:
-          enablement: true
-      - name: Preparar sitio estático
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: cerca-de-aqui
+          path: ./cerca-de-aqui
 
   deploy:
     environment:
