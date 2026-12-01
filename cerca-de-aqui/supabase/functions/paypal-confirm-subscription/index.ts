@@ -18,8 +18,9 @@ Deno.serve(async req=>{
   const details=await response.json();
   if(!response.ok)throw new Error(details.message||"No se pudo verificar la suscripción en PayPal.");
   if(details.custom_id!==user.id||details.plan_id!==catalog.paypal_plan_id||details.status!=="ACTIVE")return new Response(JSON.stringify({error:"PayPal todavía no confirma una suscripción activa para esta cuenta y este plan."}),{status:409,headers:cors});
-  const next=details.billing_info?.next_billing_time||null;
   const starts=details.start_time||new Date().toISOString();
+  const fallbackNext=new Date(starts);fallbackNext.setMonth(fallbackNext.getMonth()+period);
+  const next=details.billing_info?.next_billing_time||fallbackNext.toISOString();
   const {data:subscription,error:saveError}=await admin.from("cerca_subscriptions").upsert({user_id:user.id,product_code:product,period_months:period,amount_eur:amount,currency:"EUR",paypal_subscription_id:subscriptionId,paypal_plan_id:catalog.paypal_plan_id,payer_id:details.subscriber?.payer_id||null,status:"active",starts_at:starts,expires_at:next,updated_at:new Date().toISOString()},{onConflict:"paypal_subscription_id"}).select("id,product_code,period_months,expires_at,status").single();
   if(saveError)throw saveError;
   return new Response(JSON.stringify({success:true,subscription}),{headers:cors});
