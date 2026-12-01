@@ -68,7 +68,7 @@ async function loadPayPal(){
    style:{layout:"vertical",shape:"rect",label:"pay",color:"gold"},
    createOrder:async()=>{const current=await session();if(!current){status("Inicia sesión primero desde Mi cuenta en la aplicación y vuelve a contratar.", "error");throw new Error("Debes iniciar sesión.");}
     const {data,error}=await supabase.functions.invoke("paypal-create-order",{body:{product,months:selectedMonths}});if(error||!data?.id)throw new Error(data?.error||error?.message||"No se pudo crear el pedido.");return data.id;},
-   onApprove:async data=>{status("Confirmando el pago con PayPal…");const {data:result,error}=await supabase.functions.invoke("paypal-capture-order",{body:{orderId:data.orderID,product,months:selectedMonths}});if(error||!result?.success){status(result?.error||error?.message||"No se pudo confirmar el pago.", "error");return;}status("¡Pago confirmado! Tu plan está activo hasta "+new Date(result.subscription.expires_at).toLocaleDateString("es-ES")+".");},
+   onApprove:async data=>{status("Confirmando el pago con PayPal…");const {data:result,error}=await supabase.functions.invoke("paypal-capture-order",{body:{orderId:data.orderID,product,months:orderMonths}});if(error||!result?.success){status(result?.error||error?.message||"No se pudo confirmar el pago.", "error");return;}status("¡Pago confirmado! Tu plan está activo hasta "+new Date(result.subscription.expires_at).toLocaleDateString("es-ES")+".");},
    onCancel:()=>status("Has cancelado el proceso de pago. No se ha realizado ningún cobro.","error"),
    onError:err=>{console.error(err);status(err.message||"PayPal ha encontrado un problema.","error");}
   }).render(container);
