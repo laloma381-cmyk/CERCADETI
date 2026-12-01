@@ -84,7 +84,7 @@ begin
   if (v_lat is null)<>(v_lon is null) then raise exception 'latitude_and_longitude_must_be_provided_together'; end if;
   if v_lat is not null and (v_lat < -90 or v_lat > 90 or v_lon < -180 or v_lon > 180) then raise exception 'invalid_coordinates'; end if;
   insert into public.cerca_listings(owner_id,listing_type,title,category,locality,description,contact_phone,plan,price_cents,payment_status,publication_status,latitude,longitude)
-  values(auth.uid(),case when v_plan='directory_free' then 'business' else 'ad' end,btrim(p_listing->>'title'),p_listing->>'category',btrim(p_listing->>'locality'),p_listing->>'description',btrim(p_listing->>'contact_phone'),v_plan,v_price,v_payment_status,'pending',v_lat,v_lon)
+  values(auth.uid(),case when v_plan='featured' then 'ad' else 'business' end,btrim(p_listing->>'title'),p_listing->>'category',btrim(p_listing->>'locality'),p_listing->>'description',btrim(p_listing->>'contact_phone'),v_plan,v_price,v_payment_status,'pending',v_lat,v_lon)
   returning id into v_id;
   if v_plan<>'directory_free' then
     insert into public.cerca_payment_reports(listing_id,user_id,method,reference_note) values(v_id,auth.uid(),p_method,coalesce(p_reference_note,''));
