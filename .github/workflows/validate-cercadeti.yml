@@ -109,6 +109,15 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import re
+          html = Path("cerca-de-aqui/contrata.html").read_text(encoding="utf-8")
+          scripts = re.findall(r'<script type="module">(.*?)</script>', html, re.S)
+          assert len(scripts) == 1, f"Se esperaba 1 módulo de contratación y se encontraron {len(scripts)}"
+          Path("/tmp/cerca-planes.mjs").write_text(scripts[0], encoding="utf-8")
+          PY
+          node --check /tmp/cerca-planes.mjs
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
           root = Path("cerca-de-aqui")
           plans = (root / "contrata.html").read_text(encoding="utf-8")
           app = (root / "index.html").read_text(encoding="utf-8")
