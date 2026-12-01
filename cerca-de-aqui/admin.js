@@ -6,7 +6,7 @@ let admin=false,user=null,editId=null,adminPage=0,total=0;
 async function checkAdmin(){
  const {data}=await db.auth.getSession();user=data.session?.user||null;admin=false;
  if(user){const r=await db.rpc('cerca_is_admin');admin=!r.error&&r.data===true}
- const button=$('adminMenuButton');if(button)button.hidden=!admin;
+ const button=$('adminMenuButton');if(button)button.hidden=!admin;const totalTab=$('tabAdminTotal');if(totalTab)totalTab.hidden=!admin;
  if(admin){await stats();await loadAdmin()}
 }
 window.openAdminCreate=()=>{
@@ -75,3 +75,35 @@ window.toggleAdminStatus=async(id,status)=>{if(!admin)return;const {error}=await
 window.deleteAdminListing=async id=>{if(!admin||!confirm('¿Eliminar definitivamente este negocio y su solicitud asociada?'))return;const {error}=await db.rpc('cerca_admin_delete_listing',{p_listing_id:id});if(error){alert('No se pudo eliminar el negocio.');return}await stats();await loadAdmin();if(window.loadListings)await window.loadListings()};
 db.auth.onAuthStateChange(()=>setTimeout(checkAdmin,200));
 checkAdmin();
+
+window.showAdminSection=async section=>{
+ if(!admin)return;
+ const ids={listings:'adminListingsSection',users:'adminUsersSection',ads:'adminAdsSection'};
+ Object.entries(ids).forEach(([key,id])=>{const el=$(id);if(el)el.hidden=key!==section;const tab=$('adminTab'+key[0].toUpperCase()+key.slice(1));if(tab)tab.classList.toggle('active',key===section)});
+ if(section==='listings')await loadAdmin();
+ if(section==='users')await loadAdminUsers();
+ if(section==='ads')await loadAdminAds();
+};
+window.loadAdminUsers=async()=>{
+ if(!admin)return;
+ const box=$('adminUsersList');box.textContent='Cargando usuarios…';
+ const {data,error}=await db.rpc('cerca_admin_list_users',{p_search:$('adminUsersSearch').value.trim(),p_limit:50,p_offset:0});
+ if(error){box.textContent='No se pudo cargar la lista de usuarios: '+(error.message||'error de acceso');console.error(error);return}
+ box.innerHTML=(data||[]).length?(data||[]).map(u=>'<article class="admin-user-card"><b>'+esc(u.display_name||'Usuario sin nombre')+'</b><p>'+esc(u.email||'Sin correo')+'</p><p>Alta: '+(u.created_at?new Date(u.created_at).toLocaleDateString('es-ES'):'—')+' · Último acceso: '+(u.last_sign_in_at?new Date(u.last_sign_in_at).toLocaleDateString('es-ES'):'Nunca')+'</p><p class="admin-status '+(u.is_blocked?'blocked':'active')+'">'+(u.is_blocked?'⛔ Suspendido en Cerca de Ti':'✓ Acceso activo')+(u.blocked_reason?' · Motivo: '+esc(u.blocked_reason):'')+'</p><div class="admin-actions"><button class="'+(u.is_blocked?'':'danger')+'" onclick="toggleCercaUserBlock(\''+u.user_id+'\','+(!u.is_blocked)+')">'+(u.is_blocked?'Reactivar cuenta':'Suspender cuenta')+'</button></div></article>').join(''):'<div class="empty"><b>No hay usuarios coincidentes</b>Prueba con otro correo o nombre.</div>';
+};
+window.toggleCercaUserBlock=async(userId,blocked)=>{
+ if(!admin)return;
+ let reason='';
+ if(blocked){reason=prompt('Motivo de la suspensión en Cerca de Ti:')||'';if(!reason.trim())return}
+ else if(!confirm('¿Reactivar el acceso de esta cuenta a Cerca de Ti?'))return;
+ const {error}=await db.rpc('cerca_admin_set_user_block',{p_user_id:userId,p_blocked:blocked,p_reason:reason});
+ if(error){alert(error.message||'No se pudo cambiar el estado de la cuenta.');return}
+ await loadAdminUsers();
+};
+window.loadAdminAds=async()=>{
+ if(!admin)return;
+ const box=$('adminAdsList');box.textContent='Cargando anuncios destacados…';
+ const {data,error}=await db.from('cerca_listings').select('id,title,locality,plan,payment_status,publication_status,is_featured').eq('is_featured',true).order('created_at',{ascending:false}).limit(100);
+ if(error){box.textContent='No se pudieron cargar los anuncios.';console.error(error);return}
+ box.innerHTML=(data||[]).length?(data||[]).map(x=>'<article class="admin-row"><b>'+esc(x.title)+'</b><p class="business-meta">'+esc(x.locality)+' · '+esc(x.plan)+' · '+esc(x.publication_status)+' · '+esc(x.payment_status)+'</p><div class="admin-actions"><button onclick="toggleAdminFeatured(\''+x.id+'\',false)">Quitar destacado</button></div></article>').join(''):'<div class="empty"><b>No hay anuncios destacados</b>Marca un negocio como destacado desde la pestaña Negocios.</div>';
+};
