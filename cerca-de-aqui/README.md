@@ -59,7 +59,7 @@ La migración `20261201070000_cerca_restore_free_directory.sql` restaura el mode
 - Las estadísticas del panel cuentan las fichas gratuitas activas.
 - No cambia tablas, políticas ni datos de CAJUMAV.
 
-**Aplicación pendiente:** ejecutar el archivo SQL completo en el SQL Editor de Supabase después del estado de producción indicado arriba. La migración no se ha aplicado automáticamente.
+**Aplicada en producción:** migración `20261201075630_cerca_restore_free_directory_and_total_manager` ejecutada correctamente el 1 de diciembre de 2026. La migración adicional de seguridad `20261201075657_cerca_admin_rpc_security_wrappers` y el ajuste `20261201081000_cerca_admin_users_email_cast` también están aplicados.
 
 ## Validaciones
 
@@ -76,3 +76,10 @@ La migración `20261201070000_cerca_restore_free_directory.sql` restaura el mode
 La navegación principal muestra **Gestor total** a las cuentas activas de `cerca_admins`. Incluye estadísticas, inventario de negocios (alta, edición, aprobación, pausa, destacado y eliminación), consulta de usuarios y suspensión/reactivación dentro de Cerca de Ti, además del control de negocios promocionados. Las operaciones administrativas se validan en RPC con `cerca_private.is_admin()`; las cuentas administradoras están protegidas.
 
 La suspensión de usuarios afecta a las funciones autenticadas de Cerca de Ti y no modifica las cuentas ni permisos compartidos de CAJUMAV.
+
+
+## Publicación
+
+- Sitio publicado en GitHub Pages: https://laloma381-cmyk.github.io/CERCADETI/
+- El workflow de Pages publica el contenido de `cerca-de-aqui/` en la raíz del sitio.
+- Despliegue de producción confirmado por GitHub Actions el 1 de diciembre de 2026.
