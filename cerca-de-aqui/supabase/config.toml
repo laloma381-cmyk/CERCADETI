@@ -1,10 +1,13 @@
 project_id = "cxdfejzmeqrjhzupdhdb"
 
-[functions.paypal-create-order]
+[functions.paypal-create-subscription]
 verify_jwt = true
 
-[functions.paypal-capture-order]
+[functions.paypal-confirm-subscription]
 verify_jwt = true
 
-[functions.paypal-client-token]
+[functions.paypal-cancel-subscription]
 verify_jwt = true
+
+[functions.paypal-subscription-webhook]
+verify_jwt = false
