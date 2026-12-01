@@ -15,7 +15,11 @@ Deno.serve(async req=>{
   if(error||!user)return new Response(JSON.stringify({error:"Inicia sesión antes de contratar."}),{status:401,headers:cors});
   const {product,months}=await req.json(),period=Number(months),amount=prices[product]?.[period];
   if(!amount)return new Response(JSON.stringify({error:"Plan o periodo no válido."}),{status:400,headers:cors});
-  const admin=createClient(url,service),token=await paypalToken();
+  const admin=createClient(url,service);
+  const {data:current,error:currentError}=await admin.from("cerca_subscriptions").select("id,expires_at").eq("user_id",user.id).eq("product_code",product).eq("status","active").gt("expires_at",new Date().toISOString()).limit(1).maybeSingle();
+  if(currentError)throw currentError;
+  if(current)return new Response(JSON.stringify({error:"Ya tienes este plan activo. Cancela la renovación antes de contratar otro periodo."}),{status:409,headers:cors});
+  const token=await paypalToken();
   let {data:productRow}=await admin.from("cerca_paypal_products").select("paypal_product_id").eq("product_code",product).maybeSingle();
   if(!productRow){
    const created=await paypalRequest("/v1/catalogs/products",token,{name:"Cerca de Ti · "+labels[product],description:labels[product]+" para la plataforma Cerca de Ti",type:"SERVICE",category:"SOFTWARE"});
