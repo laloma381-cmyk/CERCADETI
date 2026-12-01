@@ -9,7 +9,7 @@ Deno.serve(async req=>{
   const verification={auth_algo:req.headers.get("paypal-auth-algo"),cert_url:req.headers.get("paypal-cert-url"),transmission_id:req.headers.get("paypal-transmission-id"),transmission_sig:req.headers.get("paypal-transmission-sig"),transmission_time:req.headers.get("paypal-transmission-time"),webhook_id:webhookId,webhook_event:event};
   const verified=await fetch(base+"/v1/notifications/verify-webhook-signature",{method:"POST",headers:{Authorization:"Bearer "+access,"Content-Type":"application/json"},body:JSON.stringify(verification)}),result=await verified.json();
   if(!verified.ok||result.verification_status!=="SUCCESS")return new Response("Invalid webhook signature",{status:401});
-  const resource=event.resource||{},subscriptionId=resource.id||resource.billing_agreement_id||resource.supplementary_data?.related_ids?.billing_agreement_id;
+  const resource=event.resource||{},isSale=String(event.event_type||"").startsWith("PAYMENT.SALE."),subscriptionId=isSale?(resource.billing_agreement_id||resource.supplementary_data?.related_ids?.subscription_id||resource.supplementary_data?.related_ids?.billing_agreement_id):resource.id;
   if(!subscriptionId)return new Response(JSON.stringify({received:true,ignored:true}),{status:200,headers:{"Content-Type":"application/json"}});
   const url=Deno.env.get("SUPABASE_URL")!,service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,admin=createClient(url,service);
   const {data:existing,error}=await admin.from("cerca_subscriptions").select("id,status").eq("paypal_subscription_id",subscriptionId).maybeSingle();
