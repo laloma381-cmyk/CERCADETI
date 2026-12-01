@@ -125,7 +125,7 @@ jobs:
           ad_config = (root / "ads-config.js").read_text(encoding="utf-8")
           terms = (root / "terminos.html").read_text(encoding="utf-8")
           privacy = (root / "privacidad.html").read_text(encoding="utf-8")
-          migration = (root / "supabase/migrations/20261201210000_cerca_paypal_recurring_subscriptions.sql").read_text(encoding="utf-8")
+          migration = (root / "supabase/migrations/20261201221752_cerca_paypal_recurring_subscriptions.sql").read_text(encoding="utf-8")
           functions = ["paypal-create-subscription","paypal-confirm-subscription","paypal-cancel-subscription","paypal-subscription-webhook"]
           checks = {
               "precios exactos en ambos planes": all(x in plans for x in ["price:6","price:15","price:27","price:48","price:1.99","price:4.99","price:8.99","price:14.99"]),
