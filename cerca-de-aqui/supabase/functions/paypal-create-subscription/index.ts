@@ -16,7 +16,7 @@ Deno.serve(async req=>{
   const {product,months}=await req.json(),period=Number(months),amount=prices[product]?.[period];
   if(!amount)return new Response(JSON.stringify({error:"Plan o periodo no válido."}),{status:400,headers:cors});
   const admin=createClient(url,service);
-  const {data:current,error:currentError}=await admin.from("cerca_subscriptions").select("id,expires_at").eq("user_id",user.id).eq("product_code",product).eq("status","active").gt("expires_at",new Date().toISOString()).limit(1).maybeSingle();
+  const {data:current,error:currentError}=await admin.from("cerca_subscriptions").select("id,expires_at").eq("user_id",user.id).eq("product_code",product).in("status",["active","cancelled"]).gt("expires_at",new Date().toISOString()).limit(1).maybeSingle();
   if(currentError)throw currentError;
   if(current)return new Response(JSON.stringify({error:"Ya tienes este plan activo. Cancela la renovación antes de contratar otro periodo."}),{status:409,headers:cors});
   const token=await paypalToken();
