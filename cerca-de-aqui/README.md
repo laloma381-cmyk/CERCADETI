@@ -76,3 +76,26 @@ La migración `20261201070000_cerca_restore_free_directory.sql` restaura el mode
 La navegación principal muestra **Gestor total** a las cuentas activas de `cerca_admins`. Incluye estadísticas, inventario de negocios (alta, edición, aprobación, pausa, destacado y eliminación), consulta de usuarios y suspensión/reactivación dentro de Cerca de Ti, además del control de negocios promocionados. Las operaciones administrativas se validan en RPC con `cerca_private.is_admin()`; las cuentas administradoras están protegidas.
 
 La suspensión de usuarios afecta a las funciones autenticadas de Cerca de Ti y no modifica las cuentas ni permisos compartidos de CAJUMAV.
+
+
+## Planes por periodo, PayPal y PWA
+
+- La pantalla `contrata.html` ofrece Perfil ampliado negocio y Navegación sin anuncios con selector compartido de 1, 3, 6 y 12 meses.
+- Los precios mostrados son finales con IVA incluido. Los pagos son por periodo, sin renovación automática.
+- `paypal-config.js`: pega en `PAYPAL_CLIENT_ID` el Client ID público de la app PayPal. No guardes el Client Secret en el frontend.
+- En Supabase > Edge Functions > Secrets configura `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET` y `PAYPAL_ENV=sandbox` para pruebas (usa `live` al pasar a producción). El secreto de PayPal y `SUPABASE_SERVICE_ROLE_KEY` solo se usan en el servidor.
+- Ejecuta la migración `supabase/migrations/20261201190000_cerca_paypal_period_subscriptions.sql` en el SQL Editor del proyecto `cxdfejzmeqrjhzupdhdb`.
+- Despliega desde la carpeta `cerca-de-aqui` las funciones `paypal-create-order`, `paypal-capture-order` y `paypal-client-token` con Supabase CLI, o publícalas desde el panel de Supabase. Con CLI: `cd cerca-de-aqui`; `supabase link --project-ref cxdfejzmeqrjhzupdhdb`; `supabase db push`; `supabase secrets set PAYPAL_CLIENT_ID=TU_CLIENT_ID PAYPAL_CLIENT_SECRET=TU_CLIENT_SECRET PAYPAL_ENV=sandbox`; `supabase functions deploy paypal-create-order`; `supabase functions deploy paypal-capture-order`; `supabase functions deploy paypal-client-token`. En producción sustituye `PAYPAL_ENV=sandbox` por `PAYPAL_ENV=live` y usa credenciales Live. El navegador no marca un pago como realizado: el servidor captura y verifica la operación con PayPal antes de activar el periodo.
+- `ads.js` + `ads-config.js` montan el banner propio y lo ocultan si la cuenta tiene una suscripción activa `ad_free`. Cuando AdSense esté aprobado, configura `adsenseClient` y `adsenseSlot`.
+- `manifest.webmanifest`, `icon.svg` y `service-worker.js` habilitan la instalación PWA. El sitio debe servirse por HTTPS; Safari en iPhone y Chrome en Android permiten añadirlo a la pantalla de inicio.
+- El diseño conserva la distribución completa desde 768 px y aplica el diseño compacto por debajo de ese ancho.
+
+### Variables y publicación
+
+1. En `paypal-config.js`, sustituye `PEGA_AQUI_TU_CLIENT_ID` por el Client ID público de PayPal.
+2. En Supabase configura los secretos indicados arriba y despliega las dos Edge Functions.
+3. Ejecuta la migración SQL antes de aceptar pagos.
+4. En Netlify conecta el repositorio `laloma381-cmyk/CERCADETI`, selecciona la rama `feature/precios-paypal-pwa-responsive`, usa la configuración existente de `netlify.toml` (base `cerca-de-aqui`, publish `.`) y activa HTTPS. Vercel también puede publicar el directorio `cerca-de-aqui` como proyecto estático.
+5. Para producción, cambia PayPal a Live en Supabase y usa el Client ID Live y `PAYPAL_ENV = "live"` en `paypal-config.js`. Haz primero una compra de prueba en Sandbox.
+
+**Importante:** crear la rama y el código no despliega automáticamente las funciones ni aplica la migración a Supabase. Esos pasos deben ejecutarse en el proyecto conectado antes de cobrar a clientes.
