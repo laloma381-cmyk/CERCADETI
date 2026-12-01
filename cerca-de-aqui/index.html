@@ -49,6 +49,7 @@
 }
 
 </style>
+<link rel="stylesheet" href="redesign.css">
 </head>
 <body>
 <div class="app">
@@ -69,7 +70,7 @@
 <div class="results" id="cards"><div class="empty"><b>Todo lo que necesitas, más cerca</b>Busca un negocio o selecciona una categoría para empezar.</div></div>
 <div id="listingPagination" class="pagination" style="display:flex;gap:8px;justify-content:center;align-items:center;padding:8px 14px 14px;background:#fff"><button class="sort-btn" id="prevPage" onclick="changePage(-1)" disabled>← Anterior</button><span id="pageInfo" class="result-count">Página 1</span><button class="sort-btn" id="nextPage" onclick="changePage(1)" disabled>Siguiente →</button></div>
 </section>
-<nav class="bottom-nav" aria-label="Navegación principal"><button class="tab active" id="tabExplore" onclick="setTab('explore')"><span class="ico">⌖</span>Explorar</button><button class="tab" id="tabFeatured" onclick="setTab('featured')"><span class="ico">★</span>Destacados</button></nav>
+<nav class="bottom-nav" aria-label="Navegación principal"><button class="tab active" id="tabExplore" onclick="setTab('explore')"><span class="ico">⌖</span>Explorar</button><button class="tab" id="tabFeatured" onclick="setTab('featured')"><span class="ico">★</span>Destacados</button><button class="tab" id="tabAccount" onclick="openAuth()"><span class="ico">♙</span>Mi cuenta</button></nav>
 </div>
 <div class="panel" id="locationPanel" onclick="if(event.target===this)closePanel('locationPanel')"><div class="panel-card"><div class="panel-top"><h2>📍 Tu zona</h2><button class="close" onclick="closePanel('locationPanel')">✕</button></div><button class="action full" onclick="useGPS()">◎ Usar mi ubicación actual</button><p class="message" id="gpsMessage">Activa el GPS para encontrar negocios cerca de donde estás.</p><label class="field">Escribe una localidad<input id="localityInput" value="Pilar de la Horadada" placeholder="Ej. Pilar de la Horadada"></label><label class="field">Radio de búsqueda <div class="range-line"><span>1 km</span><b id="radiusValue">5 km</b><span>30 km</span></div><input id="radiusRange" type="range" min="1" max="30" value="5" oninput="document.getElementById('radiusValue').textContent=this.value+' km'"></label><button class="action full" onclick="applyLocation()">Aplicar ubicación</button></div></div>
 
