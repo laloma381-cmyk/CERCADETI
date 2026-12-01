@@ -11,8 +11,7 @@ alter table public.cerca_subscriptions add constraint cerca_subscriptions_status
   check (status in ('pending','active','suspended','cancelled','expired','refunded'));
 
 create unique index if not exists cerca_subscriptions_paypal_subscription_uidx
-  on public.cerca_subscriptions(paypal_subscription_id)
-  where paypal_subscription_id is not null;
+  on public.cerca_subscriptions(paypal_subscription_id);
 
 create table if not exists public.cerca_paypal_products (
   product_code text primary key check (product_code in ('business_profile','ad_free')),
