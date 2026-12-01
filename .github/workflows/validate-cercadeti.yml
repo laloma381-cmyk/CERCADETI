@@ -123,6 +123,8 @@ jobs:
           config = (root / "paypal-config.js").read_text(encoding="utf-8")
           ads = (root / "ads.js").read_text(encoding="utf-8")
           ad_config = (root / "ads-config.js").read_text(encoding="utf-8")
+          terms = (root / "terminos.html").read_text(encoding="utf-8")
+          privacy = (root / "privacidad.html").read_text(encoding="utf-8")
           migration = (root / "supabase/migrations/20261201210000_cerca_paypal_recurring_subscriptions.sql").read_text(encoding="utf-8")
           functions = ["paypal-create-subscription","paypal-confirm-subscription","paypal-cancel-subscription","paypal-subscription-webhook"]
           checks = {
@@ -140,6 +142,8 @@ jobs:
               "sin anuncios mientras el periodo pagado siga vigente": 'in("status",["active","cancelled"])' in app and "cercaHasNoAds" in ads,
               "PWA instalable": (root / "manifest.webmanifest").exists() and (root / "icon.svg").exists() and "serviceWorker.register" in app,
               "breakpoint exacto de 768 px": "@media(max-width:767px)" in app and "@media(max-width:767px)" in (root / "redesign.css").read_text(encoding="utf-8"),
+              "términos con renovación y cancelación": "renueva automáticamente" in terms and "48,00 €" in terms and "14,99 €" in terms,
+              "privacidad actualizada con PayPal": "PayPal" in privacy and "no se almacenan en la base de datos de Cerca de Ti" in privacy,
           }
           for label, ok in checks.items():
               print(("OK" if ok else "ERROR") + " - " + label)
