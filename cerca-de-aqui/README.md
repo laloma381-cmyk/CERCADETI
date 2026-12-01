@@ -7,12 +7,12 @@ Aplicación web móvil para conectar vecinos, comercios y servicios de Pilar de 
 Cerca de Ti separa tres productos que no deben confundirse:
 
 1. **Directorio básico para negocios:** gratuito y sin caducidad. Todo negocio puede aparecer con nombre, categoría y ubicación/dirección, también en búsqueda y mapa. La ficha básica no muestra teléfono, WhatsApp ni datos de contacto ampliados. Su publicación requiere revisión y aprobación.
-2. **Perfil ampliado de negocio:** suscripción propuesta de **4,99 €/mes**. Añade descripción detallada, fotografías, horarios, teléfono y WhatsApp, botón de contacto, productos/servicios y enlaces web o redes sociales. La suscripción es opcional: un negocio que no pague conserva su ficha básica.
-3. **Suscripción particular sin publicidad:** **1,99 €/mes**. La web sigue siendo gratuita con anuncios. Quien quiera eliminarlos debe registrarse/iniciar sesión y contratar esta suscripción. El estado de suscripción debe comprobarse de forma segura en backend; el superadministrador está exento permanentemente.
+2. **Perfil ampliado de negocio:** suscripción de **6,00 €/mes** (o los periodos trimestral, semestral y anual indicados en Planes por periodo). Añade descripción detallada, fotografías, horarios, teléfono y WhatsApp, botón de contacto, productos/servicios y enlaces web o redes sociales. La suscripción es opcional: un negocio que no pague conserva su ficha básica.
+3. **Suscripción particular sin publicidad:** **1,99 €/mes** (con descuentos por trimestre, semestre y año indicados en Planes por periodo). La web sigue siendo gratuita con anuncios. Quien quiera eliminarlos debe registrarse/iniciar sesión y contratar esta suscripción. El estado de suscripción debe comprobarse de forma segura en backend; el superadministrador está exento permanentemente.
 
 **Promociones comerciales independientes:** semanal 4 € / 7 días, mensual 6 € / 30 días y destacada 9 € / 30 días. No incluyen ni sustituyen las suscripciones de perfil ampliado o sin publicidad.
 
-Los importes son precios iniciales propuestos. No activar cobros ni afirmar que una suscripción está operativa hasta integrar un proveedor de pago, persistir y validar los estados de suscripción en backend, y publicar condiciones transparentes de renovación y cancelación.
+Las tarifas vigentes, equivalencias, IVA incluido y renovación cancelable se detallan en la sección Planes por periodo. Los cobros solo se activarán después de configurar credenciales PayPal, webhook y funciones de backend.
 
 ## Componentes
 
