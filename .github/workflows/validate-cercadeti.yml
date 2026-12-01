@@ -124,7 +124,7 @@ jobs:
           ads = (root / "ads.js").read_text(encoding="utf-8")
           migration = (root / "supabase/migrations/20261201190000_cerca_paypal_period_subscriptions.sql").read_text(encoding="utf-8")
           checks = {
-              "tarifas y selector de cuatro periodos": all(x in plans for x in ["6,00 €","15,00 €","27,00 €","48,00 €","1,99 €","4,99 €","8,99 €","14,99 €","Trimestre","Semestre","Año"]),
+              "tarifas y selector de cuatro periodos": all(x in plans for x in ["price:6","price:15","price:27","price:48","price:1.99","price:4.99","price:8.99","price:14.99","Trimestre","Semestre","Año"]),
               "mensaje IVA y cancelación": "Precios finales con IVA incluido. Cancela cuando quieras." in plans,
               "PayPal Checkout y tarjeta": "web-sdk/v6/core" in plans and "card-fields" in plans and "paypal-client-token" in plans,
               "Client ID separado del secreto": "PAYPAL_CLIENT_ID" in (root / "paypal-config.js").read_text(encoding="utf-8") and "PAYPAL_CLIENT_SECRET" not in (root / "paypal-config.js").read_text(encoding="utf-8"),
