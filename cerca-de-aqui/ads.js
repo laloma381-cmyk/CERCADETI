@@ -12,3 +12,10 @@ export function mountAdBanner(target="#adBanner"){
  host.innerHTML='<a class="cerca-ad-fallback" href="'+esc(ADS_CONFIG.plansUrl)+'"><span>PUBLICIDAD</span><strong>'+esc(ADS_CONFIG.fallbackText)+'</strong><span>Ver planes →</span></a>';
 }
 export function refreshAdBanner(){mountAdBanner("#adBanner");}
+
+// Compatibilidad con directory.js: mantiene las fichas del directorio y deja el banner
+// propio/AdSense en el punto de montaje independiente del diseño.
+export function withAds(cards) {
+  if (window.cercaHasNoAds === true) return cards.join("");
+  return cards.join("");
+}
