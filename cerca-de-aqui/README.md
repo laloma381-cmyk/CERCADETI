@@ -87,3 +87,36 @@ La suspensión de usuarios afecta a las funciones autenticadas de Cerca de Ti y 
 - Sitio publicado en GitHub Pages: https://laloma381-cmyk.github.io/CERCADETI/
 - El workflow de Pages publica el contenido de `cerca-de-aqui/` en la raíz del sitio.
 - Despliegue de producción confirmado por GitHub Actions el 1 de diciembre de 2026.
+
+
+## Planes por periodo, PayPal y PWA
+
+La pantalla `contrata.html` ofrece dos suscripciones recurrentes cancelables desde PayPal:
+
+| Plan | 1 mes | Trimestre | Semestre | Año |
+|---|---:|---:|---:|---:|
+| Perfil ampliado negocio | 6,00 € | 15,00 € (5,00 €/mes) | 27,00 € (4,50 €/mes) | 48,00 € (4,00 €/mes; ahorra 33 %) |
+| Navegación sin anuncios | 1,99 € | 4,99 € (1,66 €/mes) | 8,99 € (1,50 €/mes) | 14,99 € (1,25 €/mes; ahorra 37 %) |
+
+Precios finales con IVA incluido. La suscripción se renueva en el periodo elegido hasta que el cliente la cancela. Al cancelar, el acceso continúa hasta el final del periodo pagado.
+
+### Configuración PayPal
+
+- En `paypal-config.js`, pega el Client ID público en `PAYPAL_CLIENT_ID`; deja `PAYPAL_ENV = "sandbox"` mientras pruebas.
+- En Supabase > Edge Functions > Secrets configura `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_ENV=sandbox` y `PUBLIC_SITE_URL=https://cercadetiapp.netlify.app`. No pongas el Client Secret en el frontend.
+- El backend crea automáticamente el producto y los ocho planes de PayPal la primera vez que se contrata cada combinación.
+- Funciones: `paypal-create-subscription`, `paypal-confirm-subscription`, `paypal-cancel-subscription` y `paypal-subscription-webhook`.
+- Configura un webhook en PayPal Developer con URL `https://cxdfejzmeqrjhzupdhdb.supabase.co/functions/v1/paypal-subscription-webhook` y los eventos `BILLING.SUBSCRIPTION.ACTIVATED`, `BILLING.SUBSCRIPTION.CANCELLED`, `BILLING.SUBSCRIPTION.SUSPENDED`, `BILLING.SUBSCRIPTION.EXPIRED` y `PAYMENT.SALE.COMPLETED`. Guarda el ID del webhook en Supabase como `PAYPAL_WEBHOOK_ID`.
+- `ads.js` + `ads-config.js` montan el banner propio, conservan los anuncios configurados y ocultan la publicidad a quien tenga `ad_free` vigente, incluso si ha cancelado y aún conserva días pagados. Cuando AdSense esté aprobado, configura `adsenseClient` y `adsenseSlot`.
+- `manifest.webmanifest`, `icon.svg` y `service-worker.js` habilitan la instalación PWA. El sitio debe servirse por HTTPS; Safari en iPhone y Chrome en Android permiten añadirlo a la pantalla de inicio.
+- El diseño conserva la distribución de escritorio desde 768 px y aplica el diseño compacto por debajo de ese ancho.
+
+### Publicación y despliegue
+
+1. Integra esta rama en `main`; Netlify está conectado al proyecto `cercadetiapp` y la configuración del repositorio usa base `cerca-de-aqui`, publish `.`.
+2. Aplica la migración `supabase/migrations/20261201210000_cerca_paypal_recurring_subscriptions.sql` en el proyecto `cxdfejzmeqrjhzupdhdb`.
+3. Despliega las cuatro funciones PayPal con Supabase CLI o desde el panel de Supabase.
+4. En sandbox, prueba una suscripción, la cancelación y el webhook antes de aceptar pagos reales.
+5. Para producción, cambia `PAYPAL_ENV=live`, pega el Client ID Live en `paypal-config.js` y configura los secretos Live y el webhook de producción.
+
+**No se ha publicado una compra real:** las credenciales de PayPal y el webhook deben configurarse en el panel antes de activar cobros.
