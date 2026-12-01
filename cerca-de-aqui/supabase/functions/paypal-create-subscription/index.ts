@@ -33,9 +33,10 @@ Deno.serve(async req=>{
    const inserted=await admin.from("cerca_paypal_catalog").insert({product_code:product,period_months:period,amount_eur:amount,paypal_product_id:productRow.paypal_product_id,paypal_plan_id:created.id});
    if(inserted.error){const retry=await admin.from("cerca_paypal_catalog").select("paypal_plan_id,paypal_product_id").eq("product_code",product).eq("period_months",period).single();if(retry.error)throw inserted.error;planRow=retry.data;}else planRow={paypal_plan_id:created.id,paypal_product_id:productRow.paypal_product_id};
   }
-  const origin=Deno.env.get("PUBLIC_SITE_URL")||req.headers.get("origin")||"https://cercadetiapp.netlify.app";
+  const origin=Deno.env.get("PUBLIC_SITE_URL")||"https://laloma381-cmyk.github.io/CERCADETI/";
   const safeOrigin=new URL(origin);if(safeOrigin.protocol!=="https:"&&Deno.env.get("PAYPAL_ENV")==="live")throw new Error("PUBLIC_SITE_URL debe usar HTTPS en producción.");
-  const subscription=await paypalRequest("/v1/billing/subscriptions",token,{plan_id:planRow.paypal_plan_id,custom_id:user.id,subscriber:user.email?{email_address:user.email}:undefined,application_context:{brand_name:"Cerca de Ti",locale:"es-ES",shipping_preference:"NO_SHIPPING",user_action:"SUBSCRIBE_NOW",return_url:safeOrigin.origin+"/contrata.html?subscription=approved",cancel_url:safeOrigin.origin+"/contrata.html?subscription=cancelled"}});
+  const siteBase=safeOrigin.href.endsWith("/")?safeOrigin.href:safeOrigin.href+"/";
+  const subscription=await paypalRequest("/v1/billing/subscriptions",token,{plan_id:planRow.paypal_plan_id,custom_id:user.id,subscriber:user.email?{email_address:user.email}:undefined,application_context:{brand_name:"Cerca de Ti",locale:"es-ES",shipping_preference:"NO_SHIPPING",user_action:"SUBSCRIBE_NOW",return_url:new URL("contrata.html?subscription=approved",siteBase).toString(),cancel_url:new URL("contrata.html?subscription=cancelled",siteBase).toString()}});
   const pending=await admin.from("cerca_subscriptions").upsert({user_id:user.id,product_code:product,period_months:period,amount_eur:amount,currency:"EUR",paypal_subscription_id:subscription.id,paypal_plan_id:planRow.paypal_plan_id,status:"pending",starts_at:new Date().toISOString(),expires_at:null,updated_at:new Date().toISOString()},{onConflict:"paypal_subscription_id"});
   if(pending.error)throw pending.error;
   return new Response(JSON.stringify({subscriptionId:subscription.id}),{headers:cors});
