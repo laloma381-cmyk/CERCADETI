@@ -1,5 +1,6 @@
 -- Restablece el modelo mixto: fichas gratuitas moderadas + promociones de pago.
--- Ejecutar después de las migraciones 20261127110000, 20261127130000 y 20261127150000.
+-- Ejecutar después del estado actual de producción: 20261127095730,
+-- 20261127214532, 20261127221906 y 20261127223521.
 -- No modifica perfiles, reportes ni datos de CAJUMAV.
 
 alter table public.cerca_listings
