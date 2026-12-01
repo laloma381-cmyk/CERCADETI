@@ -117,9 +117,10 @@ jobs:
           checks = {
               "tarifas y selector de cuatro periodos": all(x in plans for x in ["6,00 €","15,00 €","27,00 €","48,00 €","1,99 €","4,99 €","8,99 €","14,99 €","Trimestre","Semestre","Año"]),
               "mensaje IVA y cancelación": "Precios finales con IVA incluido. Cancela cuando quieras." in plans,
-              "PayPal Checkout y tarjeta": "paypal.com/sdk/js" in plans and "enable-funding=card" in plans,
+              "PayPal Checkout y tarjeta": "web-sdk/v6/core" in plans and "card-fields" in plans and "paypal-client-token" in plans,
               "Client ID separado del secreto": "PAYPAL_CLIENT_ID" in (root / "paypal-config.js").read_text(encoding="utf-8") and "PAYPAL_CLIENT_SECRET" not in (root / "paypal-config.js").read_text(encoding="utf-8"),
               "captura y activación solo en backend": (root / "supabase/functions/paypal-capture-order/index.ts").exists() and "PAYPAL_CLIENT_SECRET" in (root / "supabase/functions/paypal-capture-order/index.ts").read_text(encoding="utf-8"),
+              "token seguro para campos de tarjeta": (root / "supabase/functions/paypal-client-token/index.ts").exists() and "response_type=client_token" in (root / "supabase/functions/paypal-client-token/index.ts").read_text(encoding="utf-8"),
               "suscripciones con RLS por usuario": "enable row level security" in migration.lower() and "auth.uid() = user_id" in migration,
               "banner fallback y ocultación sin anuncios": "Anuncia tu negocio aquí desde 6 €/mes" in (root / "ads-config.js").read_text(encoding="utf-8") and "cercaHasNoAds" in ads,
               "PWA manifest e icono": (root / "manifest.webmanifest").exists() and (root / "icon.svg").exists() and "serviceWorker.register" in app,
