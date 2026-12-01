@@ -1,6 +1,6 @@
 # Cerca de Aquí
 
-Aplicación web local para conectar vecinos, comercios y servicios de Pilar de la Horadada, Torre de la Horadada y Mil Palmeras.
+Aplicación web local para conectar vecinos, comercios y servicios de tu Ciudad o localidad vecina. Prodras anunciar tú negocio, se podrá realizar ventas entre particulares, ofertas o demandar puestos de trabajo.
 
 ## Proyecto
 
