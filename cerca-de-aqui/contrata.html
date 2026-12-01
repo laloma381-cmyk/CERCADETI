@@ -12,7 +12,9 @@ header{background:linear-gradient(135deg,#102d35,#0e7c86);color:#fff;padding:24p
 .wrap{width:min(980px,100%);margin:auto;padding:0 16px 42px}.back{color:#e6f4f2;text-decoration:none;font-weight:750}.hero h1{font-size:clamp(30px,6vw,46px);line-height:1.05;letter-spacing:-1.5px;margin:24px 0 10px}.hero p{color:#e0efed;max-width:680px;margin:0}
 .period-picker{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 16px}.period-picker button{border:1px solid #d9d0c2;border-radius:999px;background:#fff;color:#43515a;padding:11px 16px;font-weight:800;cursor:pointer}.period-picker button[aria-pressed=true]{background:#0e7c86;border-color:#0e7c86;color:#fff}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.plan{background:#fff;border:1px solid var(--line);border-radius:22px;padding:22px;display:flex;flex-direction:column;box-shadow:0 12px 30px #34291b0d;min-width:0}.plan.featured{border:2px solid #0e7c86}.tag{color:#0e7c86;font-size:11px;font-weight:950;letter-spacing:.7px;text-transform:uppercase}.plan h2{font-size:22px;line-height:1.2;letter-spacing:-.6px;margin:8px 0}.desc{color:var(--muted);font-size:14px;min-height:44px}.price{font-size:38px;line-height:1.15;font-weight:950;letter-spacing:-1.5px;margin:17px 0 2px}.equiv{font-size:13px;font-weight:800;color:#0e7c86;min-height:21px}.features{padding-left:19px;color:#526069;font-size:13px;flex:1}
-.paypal-box{margin-top:14px;min-height:44px}.paypal-button{display:block;width:100%;min-height:46px;border:0;border-radius:9px;background:#ffc439;color:#17212b;font-weight:900;font-size:14px;cursor:pointer}.card-fields{display:grid;gap:8px;margin-top:12px}.card-field{min-height:42px;border:1px solid #d9d0c2;border-radius:9px;padding:8px;background:#fff}.card-pay{width:100%;border:0;border-radius:9px;background:#253b80;color:#fff;font-weight:850;padding:13px;cursor:pointer}.card-pay:disabled{opacity:.55;cursor:not-allowed}.card-postal{display:grid;gap:5px;margin:10px 0;font-size:12px;font-weight:800;color:#526069}.card-postal input{border:1px solid #d9d0c2;border-radius:9px;padding:10px;font:inherit}.paypal-note{font-size:12px;color:#66727a;margin:9px 0 0}.legal{font-size:12px;color:#66727a;text-align:center;margin:18px 0 0}.notice{border:1px solid var(--line);background:#fff;border-radius:16px;padding:14px;margin-top:18px;font-size:13px;color:#59656d}.notice a{color:var(--teal);font-weight:800}.status{display:none;border-radius:12px;padding:12px;margin:14px 0;font-size:13px;font-weight:700}.status.show{display:block}.status.ok{background:#e8f5ef;color:#176447}.status.error{background:#fff0ee;color:#a33c2c}
+.paypal-box{margin-top:14px;min-height:48px}.paypal-button-wrap{width:100%;min-height:48px}.paypal-note{font-size:12px;color:#66727a;margin:9px 0 0}.legal{font-size:12px;color:#66727a;text-align:center;margin:18px 0 0}.notice{border:1px solid var(--line);background:#fff;border-radius:16px;padding:14px;margin-top:18px;font-size:13px;color:#59656d}.notice a{color:var(--teal);font-weight:800}.status{display:none;border-radius:12px;padding:12px;margin:14px 0;font-size:13px;font-weight:700}.status.show{display:block}.status.ok{background:#e8f5ef;color:#176447}.status.error{background:#fff0ee;color:#a33c2c}
+.plan-state{margin-top:12px;padding:12px;border-radius:12px;background:#f0f7f6;color:#075e65;font-size:12px;font-weight:750}.cancel-plan{margin-top:8px;border:1px solid #e8c9c4;background:#fff8f6;color:#9e3b2e;border-radius:10px;padding:10px;font-weight:800;font-size:12px;cursor:pointer}.cancel-plan[hidden]{display:none}
+paypal-button{display:block;width:100%;min-height:48px}
 @media(max-width:767px){.wrap{padding-left:20px;padding-right:20px}.grid{grid-template-columns:1fr;gap:14px}.plan{padding:21px;border-radius:19px}.desc{min-height:0}.hero h1{font-size:32px}.period-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.period-picker button{padding:13px 8px}.price{font-size:35px}}
 </style>
 </head>
@@ -25,32 +27,29 @@ header{background:linear-gradient(135deg,#102d35,#0e7c86);color:#fff;padding:24p
 <button type="button" data-months="6" aria-pressed="false">Semestre</button>
 <button type="button" data-months="12" aria-pressed="false">Año</button>
 </div>
-<label class="card-postal">Código postal de facturación (solo si pagas con tarjeta)
-<input id="billingPostalCode" inputmode="numeric" autocomplete="postal-code" maxlength="10" placeholder="Ej. 03190">
-</label>
 <div id="paymentStatus" class="status" role="status" aria-live="polite"></div>
 <section class="grid" aria-label="Planes disponibles">
 <article class="plan featured" data-plan="business_profile">
 <span class="tag">Plan A · Visibilidad comercial</span><h2>Perfil ampliado negocio</h2>
 <p class="desc">Destaca tu comercio con teléfono, WhatsApp, dirección interactiva, fotos y horario.</p>
 <div class="price" data-price>6,00 €</div><div class="equiv" data-equivalent></div>
-<ul class="features"><li>Ficha comercial ampliada</li><li>Teléfono y acceso directo a WhatsApp</li><li>Dirección interactiva, fotos y horario</li><li>Duración seleccionada, sin renovación automática</li></ul>
+<ul class="features"><li>Ficha comercial ampliada</li><li>Teléfono y acceso directo a WhatsApp</li><li>Dirección interactiva, fotos y horario</li><li>Renovación según el periodo elegido, cancelable cuando quieras</li></ul>
 <div class="paypal-box" id="paypal-business"></div>
-<div class="card-fields" id="card-business" hidden><div class="card-field" id="card-business-number"></div><div class="card-field" id="card-business-expiry"></div><div class="card-field" id="card-business-cvv"></div><button class="card-pay" id="card-business-pay" type="button">Pagar con tarjeta</button></div>
-<p class="paypal-note">Paga con tu cuenta PayPal o, si está disponible para tu cuenta y país, directamente con tarjeta de débito/crédito.</p>
+<div class="plan-state" id="state-business" hidden></div><button class="cancel-plan" id="cancel-business" type="button" hidden>Cancelar renovación</button>
+<p class="paypal-note">Paga con PayPal. Si PayPal ofrece pago con tarjeta para tu cuenta y región, podrás seleccionarlo durante el proceso seguro de pago.</p>
 </article>
 <article class="plan" data-plan="ad_free">
 <span class="tag">Plan B · Experiencia limpia</span><h2>Navegación sin anuncios</h2>
 <p class="desc">Elimina la publicidad en toda la aplicación durante el periodo contratado.</p>
 <div class="price" data-price>1,99 €</div><div class="equiv" data-equivalent></div>
-<ul class="features"><li>Oculta los banners publicitarios de Cerca de Ti</li><li>Válido para tu cuenta durante el periodo elegido</li><li>Sin renovación automática</li></ul>
+<ul class="features"><li>Oculta los banners publicitarios de Cerca de Ti</li><li>Válido para tu cuenta durante el periodo elegido</li><li>Renovación según el periodo elegido, cancelable cuando quieras</li></ul>
 <div class="paypal-box" id="paypal-adfree"></div>
-<div class="card-fields" id="card-adfree" hidden><div class="card-field" id="card-adfree-number"></div><div class="card-field" id="card-adfree-expiry"></div><div class="card-field" id="card-adfree-cvv"></div><button class="card-pay" id="card-adfree-pay" type="button">Pagar con tarjeta</button></div>
-<p class="paypal-note">Paga con tu cuenta PayPal o, si está disponible para tu cuenta y país, directamente con tarjeta de débito/crédito.</p>
+<div class="plan-state" id="state-adfree" hidden></div><button class="cancel-plan" id="cancel-adfree" type="button" hidden>Cancelar renovación</button>
+<p class="paypal-note">Paga con PayPal. Si PayPal ofrece pago con tarjeta para tu cuenta y región, podrás seleccionarlo durante el proceso seguro de pago.</p>
 </article>
 </section>
 <p class="legal">Precios finales con IVA incluido. Cancela cuando quieras.</p>
-<div class="notice">Los periodos son pagos únicos y no se renuevan automáticamente. El acceso se activa después de que PayPal confirme el cobro. Para contratar, inicia sesión previamente desde <a href="index.html">Mi cuenta</a>. <a href="terminos.html">Términos</a> · <a href="privacidad.html">Privacidad</a>.</div>
+<div class="notice">Las suscripciones se renuevan automáticamente cada periodo hasta que las canceles. Al cancelar, no se realizarán nuevos cobros y conservarás el acceso hasta el final del periodo ya pagado. Para contratar, inicia sesión previamente desde <a href="index.html">Mi cuenta</a>. <a href="terminos.html">Términos</a> · <a href="privacidad.html">Privacidad</a>.</div>
 </main>
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -59,58 +58,32 @@ const SUPABASE_URL="https://cxdfejzmeqrjhzupdhdb.supabase.co";
 const SUPABASE_KEY="sb_publishable_ehPHgUjPgr89ECFdmcTufw_aoOPPx9R";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
 const plans={business_profile:{1:{price:6,eq:""},3:{price:15,eq:"5,00 €/mes"},6:{price:27,eq:"4,50 €/mes"},12:{price:48,eq:"4,00 €/mes — Ahorra un 33 %"}},ad_free:{1:{price:1.99,eq:""},3:{price:4.99,eq:"1,66 €/mes"},6:{price:8.99,eq:"1,50 €/mes"},12:{price:14.99,eq:"1,25 €/mes — Ahorra un 37 %"}}};
-let selectedMonths=1,paypalSdk=null,cardSdk=null;
+let selectedMonths=1,sdk=null;
 const fmt=n=>n.toLocaleString("es-ES",{style:"currency",currency:"EUR"});
 const status=(msg,type="ok")=>{const el=document.querySelector("#paymentStatus");el.textContent=msg;el.className="status show "+type;};
 function paint(){document.querySelectorAll("[data-months]").forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.months)===selectedMonths)));document.querySelectorAll("[data-plan]").forEach(card=>{const item=plans[card.dataset.plan][selectedMonths];card.querySelector("[data-price]").textContent=fmt(item.price);card.querySelector("[data-equivalent]").textContent=item.eq;});}
 document.querySelectorAll("[data-months]").forEach(b=>b.addEventListener("click",()=>{selectedMonths=Number(b.dataset.months);paint();}));
-async function session(){const {data,error}=await supabase.auth.getSession();if(error)throw error;return data.session;}
-async function createOrder(product,months){const current=await session();if(!current)throw new Error("Inicia sesión primero desde Mi cuenta en la aplicación y vuelve a contratar.");const {data,error}=await supabase.functions.invoke("paypal-create-order",{body:{product,months}});if(error||!data?.id)throw new Error(data?.error||error?.message||"No se pudo crear el pedido.");return data.id;}
-async function captureOrder(orderId,product,months){const {data,error}=await supabase.functions.invoke("paypal-capture-order",{body:{orderId,product,months}});if(error||!data?.success)throw new Error(data?.error||error?.message||"No se pudo confirmar el pago.");status("¡Pago confirmado! Tu plan está activo hasta "+new Date(data.subscription.expires_at).toLocaleDateString("es-ES")+".");}
+async function currentUser(){const {data,error}=await supabase.auth.getSession();if(error)throw error;return data.session?.user||null;}
+async function createSubscription(product,months){const user=await currentUser();if(!user)throw new Error("Inicia sesión desde Mi cuenta antes de contratar.");const {data,error}=await supabase.functions.invoke("paypal-create-subscription",{body:{product,months}});if(error||!data?.subscriptionId)throw new Error(data?.error||error?.message||"No se pudo crear la suscripción.");return {subscriptionId:data.subscriptionId};}
+async function confirmSubscription(subscriptionId,product,months){const {data,error}=await supabase.functions.invoke("paypal-confirm-subscription",{body:{subscriptionId,product,months}});if(error||!data?.success)throw new Error(data?.error||error?.message||"PayPal todavía no ha confirmado la suscripción.");status("¡Suscripción activa! Próxima renovación: "+(data.subscription.expires_at?new Date(data.subscription.expires_at).toLocaleDateString("es-ES"):"según el periodo contratado")+".");await refreshPlanStates();}
+async function refreshPlanStates(){const user=await currentUser();for(const product of ["business_profile","ad_free"]){const key=product==="business_profile"?"business":"adfree",state=document.querySelector("#state-"+key),cancel=document.querySelector("#cancel-"+key);state.hidden=true;cancel.hidden=true;if(!user)continue;const {data,error}=await supabase.from("cerca_subscriptions").select("status,expires_at,period_months").eq("user_id",user.id).eq("product_code",product).in("status",["active","cancelled"]).gt("expires_at",new Date().toISOString()).order("expires_at",{ascending:false}).limit(1).maybeSingle();if(error){console.warn(error);continue;}if(data){state.hidden=false;state.textContent=data.status==="cancelled"?"Renovación cancelada. Acceso hasta "+new Date(data.expires_at).toLocaleDateString("es-ES")+".":"Suscripción activa hasta "+new Date(data.expires_at).toLocaleDateString("es-ES")+". Se renovará según el periodo contratado.";cancel.hidden=data.status!=="active";}}}
+async function cancelSubscription(product){try{const {data,error}=await supabase.functions.invoke("paypal-cancel-subscription",{body:{product}});if(error||!data?.success)throw new Error(data?.error||error?.message||"No se pudo cancelar.");status("Renovación cancelada. Mantendrás el acceso hasta "+(data.accessUntil?new Date(data.accessUntil).toLocaleDateString("es-ES"):"el final del periodo pagado")+".");await refreshPlanStates();}catch(e){status(e.message,"error");}}
+document.querySelector("#cancel-business").addEventListener("click",()=>cancelSubscription("business_profile"));
+document.querySelector("#cancel-adfree").addEventListener("click",()=>cancelSubscription("ad_free"));
 async function loadPayPal(){
  if(!PAYPAL_CLIENT_ID||PAYPAL_CLIENT_ID==="PEGA_AQUI_TU_CLIENT_ID"){document.querySelectorAll(".paypal-box").forEach(el=>el.innerHTML='<p class="paypal-note">PayPal se activa al pegar tu Client ID en <b>paypal-config.js</b> y configurar los secretos del servidor.</p>');return;}
  await new Promise((resolve,reject)=>{const script=document.createElement("script");script.async=true;script.src=PAYPAL_ENV==="live"?"https://www.paypal.com/web-sdk/v6/core":"https://www.sandbox.paypal.com/web-sdk/v6/core";script.onload=resolve;script.onerror=()=>reject(new Error("No se pudo cargar PayPal SDK v6."));document.head.appendChild(script);});
- paypalSdk=await window.paypal.createInstance({clientId:PAYPAL_CLIENT_ID,components:["paypal-payments"],pageType:"checkout",locale:"es-ES"});
- const eligibility=await paypalSdk.findEligibleMethods({currencyCode:"EUR"});
- if(eligibility.isEligible("paypal")){
-  for(const [product,container] of [["business_profile","#paypal-business"],["ad_free","#paypal-adfree"]]){
-   const button=document.createElement("paypal-button");button.setAttribute("aria-label","Pagar con PayPal");document.querySelector(container).appendChild(button);
-   const paymentSession=paypalSdk.createPayPalOneTimePaymentSession({
-    onApprove:async data=>{try{await captureOrder(data.orderId,product,button.dataset.months||selectedMonths);}catch(e){status(e.message,"error");}},
-    onCancel:()=>status("Has cancelado el proceso de pago. No se ha realizado ningún cobro.","error"),
-    onError:e=>status(e.message||"PayPal ha encontrado un problema.","error")
-   });
-   button.addEventListener("click",async()=>{try{const months=selectedMonths;button.dataset.months=String(months);const orderPromise=createOrder(product,months).then(orderId=>({orderId}));await paymentSession.start({presentationMode:"auto"},orderPromise);}catch(e){status(e.message||"No se pudo iniciar PayPal.","error");}});
-  }
- }else{document.querySelectorAll(".paypal-box").forEach(el=>el.textContent="PayPal no está disponible para esta cuenta o región.");}
- try{
-  const {data:tokenData,error}=await supabase.functions.invoke("paypal-client-token",{body:{}});
-  if(error||!tokenData?.accessToken)throw new Error(tokenData?.error||error?.message||"No se pudo preparar el pago con tarjeta.");
-  cardSdk=await window.paypal.createInstance({clientToken:tokenData.accessToken,components:["card-fields"],pageType:"checkout"});
-  const cardEligibility=await cardSdk.findEligibleMethods({currencyCode:"EUR"});
-  if(!cardEligibility.isEligible("advanced_cards")){document.querySelectorAll(".card-fields").forEach(el=>el.hidden=true);return;}
-  for(const [product,key] of [["business_profile","business"],["ad_free","adfree"]]){
-   const holder=document.querySelector("#card-"+key);holder.hidden=false;
-   const cardSession=cardSdk.createCardFieldsOneTimePaymentSession();
-   holder.querySelector("#card-"+key+"-number").appendChild(cardSession.createCardFieldsComponent({type:"number",placeholder:"Número de tarjeta"}));
-   holder.querySelector("#card-"+key+"-expiry").appendChild(cardSession.createCardFieldsComponent({type:"expiry",placeholder:"MM/AA"}));
-   holder.querySelector("#card-"+key+"-cvv").appendChild(cardSession.createCardFieldsComponent({type:"cvv",placeholder:"CVV"}));
-   holder.querySelector("#card-"+key+"-pay").addEventListener("click",async event=>{
-    const button=event.currentTarget,postalCode=document.querySelector("#billingPostalCode").value.trim();
-    if(!postalCode){status("Introduce el código postal de facturación para pagar con tarjeta.","error");return;}
-    const months=selectedMonths;button.disabled=true;button.textContent="Procesando…";
-    try{const orderId=await createOrder(product,months);const {data,state}=await cardSession.submit(orderId,{billingAddress:{countryCode:"ES",postalCode}});
-     if(state==="succeeded"){await captureOrder(data.orderId,product,months);}
-     else if(state==="canceled"){status("Has cancelado la autenticación de la tarjeta. Puedes intentarlo de nuevo.","error");}
-     else if(state==="failed"){status(data?.message||"La tarjeta no ha podido autorizar el pago.","error");}
-     else{status("El pago está pendiente de confirmación. Comprueba tu cuenta antes de repetirlo.","error");}
-    }catch(e){status(e.message||"No se pudo procesar la tarjeta.","error");}
-    finally{button.disabled=false;button.textContent="Pagar con tarjeta";}
-   });
-  }
- }catch(e){console.warn("Campos de tarjeta no disponibles:",e);document.querySelectorAll(".card-fields").forEach(el=>el.hidden=true);}
+ sdk=await window.paypal.createInstance({clientId:PAYPAL_CLIENT_ID,components:["paypal-subscriptions"],pageType:"checkout",locale:"es-ES"});
+ const eligibility=await sdk.findEligibleMethods({paymentFlow:"RECURRING_PAYMENT",currencyCode:"EUR"});
+ if(!eligibility.isEligible("paypal")){document.querySelectorAll(".paypal-box").forEach(el=>el.textContent="Las suscripciones PayPal no están disponibles para esta cuenta o región.");return;}
+ for(const [product,container] of [["business_profile","#paypal-business"],["ad_free","#paypal-adfree"]]){
+  const button=document.createElement("paypal-button");button.setAttribute("type","subscribe");button.setAttribute("aria-label","Suscribirme con PayPal");button.className="paypal-gold";document.querySelector(container).appendChild(button);
+  let orderMonths=selectedMonths;
+  const payment=sdk.createPayPalSubscriptionPaymentSession({onApprove:async data=>{try{await confirmSubscription(data.subscriptionId,product,orderMonths);}catch(e){status(e.message,"error");}},onCancel:()=>status("Has cancelado el proceso. No se ha creado una suscripción.","error"),onError:e=>status(e.message||"PayPal ha encontrado un problema.","error")});
+  button.addEventListener("click",async()=>{try{orderMonths=selectedMonths;await payment.start({presentationMode:"auto"},createSubscription(product,orderMonths));}catch(e){status(e.message||"No se pudo iniciar PayPal.","error");}});
+ }
 }
-paint();loadPayPal().catch(e=>{console.error(e);status(e.message,"error");});
+paint();refreshPlanStates().catch(console.warn);loadPayPal().catch(e=>{console.error(e);status(e.message,"error");});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("./service-worker.js").catch(console.warn);
 </script>
 </body></html>
