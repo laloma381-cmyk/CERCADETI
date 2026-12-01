@@ -5,6 +5,10 @@
 export const ADS_CONFIG = {
   enabled: true,
   every: 5,
+  fallbackText: "Anuncia tu negocio aquí desde 6 €/mes",
+  plansUrl: "contrata.html",
+  adsenseClient: "",
+  adsenseSlot: "",
   ads: [
     // {
     //   advertiser: 'AliExpress',

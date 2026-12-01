@@ -1,7 +1,7 @@
 name: Validar Cerca de Ti · directorio de pago
 on:
   push:
-    branches: [feature/monetizacion-cercadeti]
+    branches: [main, feature/monetizacion-cercadeti]
     paths:
       - "cerca-de-aqui/**"
       - ".github/workflows/validate-cercadeti.yml"
@@ -26,10 +26,11 @@ jobs:
           import re
           html = Path("cerca-de-aqui/index.html").read_text(encoding="utf-8")
           scripts = re.findall(r'<script type="module">(.*?)</script>', html, re.S)
-          assert len(scripts) == 1, f"Se esperaba 1 módulo JS y se encontraron {len(scripts)}"
-          Path("/tmp/cerca-de-ti.mjs").write_text(scripts[0], encoding="utf-8")
+          assert scripts, "No se encontró ningún módulo JavaScript inline"
+          for index, script in enumerate(scripts):
+              Path(f"/tmp/cerca-de-ti-{index}.mjs").write_text(script, encoding="utf-8")
           PY
-          node --check /tmp/cerca-de-ti.mjs
+          for file in /tmp/cerca-de-ti-*.mjs; do node --check "$file"; done
       - name: Comprobar integración OpenStreetMap y Leaflet
         run: |
           python3 - <<'PY'
@@ -98,6 +99,56 @@ jobs:
               print(("OK" if ok else "ERROR") + " - " + label)
           if not all(checks.values()):
               raise SystemExit("La nueva arquitectura no supera las comprobaciones.")
+          PY
+      - name: Validar planes PayPal recurrentes, publicidad y PWA
+        run: |
+          node --check cerca-de-aqui/ads.js
+          node --check cerca-de-aqui/ads-config.js
+          node --check cerca-de-aqui/paypal-config.js
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path("cerca-de-aqui")
+          plans = (root / "contrata.html").read_text(encoding="utf-8")
+          scripts = re.findall(r'<script type="module">(.*?)</script>', plans, re.S)
+          assert len(scripts) == 1, f"Se esperaba 1 módulo de contratación y se encontraron {len(scripts)}"
+          Path("/tmp/cerca-planes.mjs").write_text(scripts[0], encoding="utf-8")
+          PY
+          node --check /tmp/cerca-planes.mjs
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("cerca-de-aqui")
+          plans = (root / "contrata.html").read_text(encoding="utf-8")
+          app = (root / "index.html").read_text(encoding="utf-8")
+          config = (root / "paypal-config.js").read_text(encoding="utf-8")
+          ads = (root / "ads.js").read_text(encoding="utf-8")
+          ad_config = (root / "ads-config.js").read_text(encoding="utf-8")
+          terms = (root / "terminos.html").read_text(encoding="utf-8")
+          privacy = (root / "privacidad.html").read_text(encoding="utf-8")
+          migration = (root / "supabase/migrations/20261201210000_cerca_paypal_recurring_subscriptions.sql").read_text(encoding="utf-8")
+          functions = ["paypal-create-subscription","paypal-confirm-subscription","paypal-cancel-subscription","paypal-subscription-webhook"]
+          checks = {
+              "precios exactos en ambos planes": all(x in plans for x in ["price:6","price:15","price:27","price:48","price:1.99","price:4.99","price:8.99","price:14.99"]),
+              "equivalencias y ahorros": all(x in plans for x in ["5,00 €/mes","4,50 €/mes","4,00 €/mes","33 %","1,66 €/mes","1,50 €/mes","1,25 €/mes","37 %"]),
+              "selector de cuatro periodos y aviso IVA": all(x in plans for x in ["1 mes","Trimestre","Semestre","Año","Precios finales con IVA incluido. Cancela cuando quieras."]),
+              "SDK v6 para suscripciones cancelables": "web-sdk/v6/core" in plans and "paypal-subscriptions" in plans and "RECURRING_PAYMENT" in plans and "createPayPalSubscriptionPaymentSession" in plans,
+              "Client ID público separado del secreto": "PAYPAL_CLIENT_ID" in config and "PEGA_AQUI_TU_CLIENT_ID" in config and "PAYPAL_CLIENT_SECRET" not in config,
+              "cancelación desde la interfaz": "paypal-cancel-subscription" in plans and "Cancelar renovación" in plans,
+              "suscripciones y catálogo protegidos con RLS": "enable row level security" in migration.lower() and "cerca_paypal_catalog" in migration and "paypal_subscription_id" in migration,
+              "funciones de backend presentes": all((root / "supabase/functions" / name / "index.ts").exists() for name in functions),
+              "periodos recurrentes y cancelables": "total_cycles:0" in (root / "supabase/functions/paypal-create-subscription/index.ts").read_text(encoding="utf-8") and "interval_count:period" in (root / "supabase/functions/paypal-create-subscription/index.ts").read_text(encoding="utf-8") and "paypal-cancel-subscription" in plans,
+              "verificación de firma del webhook": "verify-webhook-signature" in (root / "supabase/functions/paypal-subscription-webhook/index.ts").read_text(encoding="utf-8"),
+              "banner propio y AdSense configurable": "Anuncia tu negocio aquí desde 6 €/mes" in ad_config and "adsenseClient" in ad_config and "mountAdBanner" in ads,
+              "sin anuncios mientras el periodo pagado siga vigente": 'in("status",["active","cancelled"])' in app and "cercaHasNoAds" in ads,
+              "PWA instalable": (root / "manifest.webmanifest").exists() and (root / "icon.svg").exists() and "serviceWorker.register" in app,
+              "breakpoint exacto de 768 px": "@media(max-width:767px)" in app and "@media(max-width:767px)" in (root / "redesign.css").read_text(encoding="utf-8"),
+              "términos con renovación y cancelación": "renueva automáticamente" in terms and "48,00 €" in terms and "14,99 €" in terms,
+              "privacidad actualizada con PayPal": "PayPal" in privacy and "no se almacenan en la base de datos de Cerca de Ti" in privacy,
+          }
+          for label, ok in checks.items():
+              print(("OK" if ok else "ERROR") + " - " + label)
+          if not all(checks.values()):
+              raise SystemExit("La actualización comercial/PWA no supera las comprobaciones.")
           PY
       - name: Comprobar enlaces internos
         run: |
