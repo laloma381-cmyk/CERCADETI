@@ -64,10 +64,11 @@ async function loadPayPal(){
  if(!PAYPAL_CLIENT_ID||PAYPAL_CLIENT_ID==="PEGA_AQUI_TU_CLIENT_ID"){document.querySelectorAll(".paypal-box").forEach(el=>el.innerHTML='<p class="paypal-note">PayPal quedará activo al pegar tu Client ID en <b>paypal-config.js</b> y configurar los secretos del servidor.</p>');return;}
  await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src="https://www.paypal.com/sdk/js?client-id="+encodeURIComponent(PAYPAL_CLIENT_ID)+"&currency=EUR&intent=capture&enable-funding=card";s.onload=resolve;s.onerror=()=>reject(new Error("No se pudo cargar PayPal."));document.head.appendChild(s);});
  for(const [product,container] of [["business_profile","#paypal-business"],["ad_free","#paypal-adfree"]]){
+  let orderMonths=selectedMonths;
   window.paypal.Buttons({
    style:{layout:"vertical",shape:"rect",label:"pay",color:"gold"},
    createOrder:async()=>{const current=await session();if(!current){status("Inicia sesión primero desde Mi cuenta en la aplicación y vuelve a contratar.", "error");throw new Error("Debes iniciar sesión.");}
-    const {data,error}=await supabase.functions.invoke("paypal-create-order",{body:{product,months:selectedMonths}});if(error||!data?.id)throw new Error(data?.error||error?.message||"No se pudo crear el pedido.");return data.id;},
+    orderMonths=selectedMonths;const {data,error}=await supabase.functions.invoke("paypal-create-order",{body:{product,months:orderMonths}});if(error||!data?.id)throw new Error(data?.error||error?.message||"No se pudo crear el pedido.");return data.id;},
    onApprove:async data=>{status("Confirmando el pago con PayPal…");const {data:result,error}=await supabase.functions.invoke("paypal-capture-order",{body:{orderId:data.orderID,product,months:orderMonths}});if(error||!result?.success){status(result?.error||error?.message||"No se pudo confirmar el pago.", "error");return;}status("¡Pago confirmado! Tu plan está activo hasta "+new Date(result.subscription.expires_at).toLocaleDateString("es-ES")+".");},
    onCancel:()=>status("Has cancelado el proceso de pago. No se ha realizado ningún cobro.","error"),
    onError:err=>{console.error(err);status(err.message||"PayPal ha encontrado un problema.","error");}
