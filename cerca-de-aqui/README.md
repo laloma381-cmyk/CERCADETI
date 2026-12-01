@@ -1,78 +1,71 @@
-# Cerca de Aquí
+# Cerca de Ti
 
 Aplicación web móvil para conectar vecinos, comercios y servicios de Pilar de la Horadada, Torre de la Horadada y Mil Palmeras.
 
 ## Modelo comercial
 
-- Ficha básica de directorio: gratuita, sin pago y sin caducidad; publicación tras revisión.
-- Promoción breve: 2 € / 7 días (tarifa propuesta, pendiente de validación).
-- Promoción estándar: 5 € / 30 días y destacada: 7 € / 30 días (tarifas propuestas).
-- Ficha profesional: 5 € / mes (tarifa propuesta).
-- Ficha profesional destacada: 8 € / mes (tarifa propuesta).
-- La ficha básica del directorio es siempre gratuita; solo se cobra por servicios opcionales de visibilidad.
-- Una publicación solo aparece si el superadministrador confirma el pago.
+- Ficha básica de directorio: gratuita, sin pago y sin caducidad; se publica tras revisión.
+- Promoción semanal: 4 € / 7 días.
+- Promoción mensual: 6 € / 30 días.
+- Promoción destacada: 9 € / 30 días.
+- Las promociones son opcionales. Una ficha gratuita nunca exige pago.
 
-## Implementación actual
+## Componentes
 
-- index.html: interfaz móvil, registro e inicio de sesión, recuperación de contraseña, aceptación obligatoria de términos y política de privacidad, búsqueda y categorías.
-- terminos.html y privacidad.html: documentos legales provisionales. Falta completar identidad y correo de contacto del responsable antes de abrir el servicio al público.
-- cerca_user_consents: registro de versión y fecha de aceptación por usuario; RLS impide leer o registrar consentimientos de otras cuentas.
-- El directorio público muestra solo campos comerciales de fichas aprobadas; enviar una ficha o solicitar una promoción requiere sesión y aceptación legal.
-- supabase/migrations/: migraciones de cerca_listings y cerca_payment_reports, políticas RLS y funciones de envío y moderación.
-- Backend conectado al proyecto Supabase existente de CAJUMAV.
-- Las tablas y funciones de Cerca de Ti llevan prefijo cerca_; la web no consulta ni modifica profiles/reports. El único uso de profiles es una copia inicial de los superadministradores a cerca_admins al aplicar la migración.
-- La autenticación utiliza Supabase Auth del proyecto existente.
-- El administrador se verifica en backend con el rol real super_admin, el indicador is_super_admin y la cuenta no suspendida.
-- El usuario puede enviar solicitudes y declarar Bizum o efectivo; eso NO confirma el pago.
-- El superadministrador revisa el justificante y la función transaccional publica el anuncio solo tras aprobarlo.
-- Las publicaciones públicas deben tener pago verificado y fechas de vigencia válidas.
+- `index.html`: interfaz móvil, registro/inicio de sesión, recuperación de contraseña, aceptación legal, mapa y formulario.
+- `directory.js`: consulta del directorio, búsqueda, categorías, filtros, paginación, mapa y envío de fichas.
+- `search-utils.js`: búsqueda por sinónimos y erratas, horarios y cálculo de distancias.
+- `admin.js`: catálogo editorial, moderación, edición, destacados, pausa/reactivación y estadísticas.
+- `terminos.html` y `privacidad.html`: documentos legales provisionales. Completar la identidad, domicilio y correo del responsable y revisar jurídicamente antes del lanzamiento.
+- `supabase/migrations/`: esquema, funciones y políticas RLS propias de Cerca de Ti.
 
-## Migraciones aplicadas
+## Backend y aislamiento
 
-Estas tres migraciones se han aplicado al proyecto Supabase cxdfejzmeqrjhzupdhdb y se conservan aquí para control de versiones:
+- Proyecto Supabase: `cxdfejzmeqrjhzupdhdb`.
+- La autenticación usa Supabase Auth del proyecto existente.
+- Las tablas y funciones de Cerca de Ti usan el prefijo `cerca_`.
+- El sitio no consulta ni modifica `public.profiles` ni `public.reports`; la lista de administradores de Cerca está aislada en `public.cerca_admins`.
+- La autorización administrativa se verifica en backend con `cerca_private.is_admin()` y consentimiento legal vigente.
+- RLS limita la lectura pública a fichas publicadas y a campos comerciales.
+- El usuario puede declarar Bizum o efectivo, pero eso no confirma el pago. El superadministrador debe verificar el pago antes de publicar promociones.
+- No incluir claves secretas ni service-role en archivos públicos. El cliente utiliza una clave publishable.
 
-1. 20261126054509_cerca_de_aqui_isolated_tables_and_rls.sql
-2. 20261126054538_cerca_admin_review_rpc.sql
-3. 20261126054551_cerca_secure_listing_submission.sql
+## Estado real de migraciones en producción
 
-## Migración pendiente de aplicar
+La base de datos informa como aplicadas estas migraciones de Cerca de Ti:
 
-- `20261127110000_cerca_free_listing_and_admin_isolation.sql`: migración consolidada pendiente de aplicar. Habilita fichas gratuitas sin pago ni caducidad, coordenadas opcionales latitude/longitude, publicación pública solo tras aprobación, y administración aislada mediante cerca_admins/cerca_is_admin. Corrige además la revisión de fichas gratuitas sin justificante de pago. No modifica policies de profiles ni reports.
+1. `20261126054509_cerca_de_aqui_isolated_tables_and_rls`
+2. `20261126054538_cerca_admin_review_rpc`
+3. `20261126054551_cerca_secure_listing_submission`
+4. `20261126054818_cerca_use_invoker_functions`
+5. `20261126054840_cerca_rls_policy_and_index_tuning`
+6. `20261126154928_cerca_required_signup_and_legal_consent`
+7. `20261127095730_cerca_public_own_directory`
+8. `20261127214532_cerca_paid_ads_inventory`
+9. `20261127221906_cerca_admin_catalogue_and_dashboard`
+10. `20261127223521_cerca_revoke_rls_bypass_privileges`
 
-## Verificaciones realizadas
+La base de datos tiene RLS activado en `cerca_listings`, `cerca_payment_reports`, `cerca_user_consents` y `cerca_admins`. La tabla `cerca_listings` está vacía en la comprobación realizada el 1 de diciembre de 2026.
 
-- Se comprobó que las tablas propias de Cerca de Aquí existen y mantienen RLS.
-- Se comprobó la relación foránea entre solicitudes de pago y anuncios, utilizada por el panel de administración.
-- Se comprobó que el trigger de Supabase crea el perfil de cada usuario nuevo.
-- Se comprobó que existe una cuenta con permisos activos de superadministrador.
-- Se añadió al sitio el formulario para establecer una contraseña nueva desde el enlace de recuperación.
-- Las funciones de envío y revisión de anuncios están configuradas como SECURITY INVOKER.
+## Corrección preparada
 
-## Pendiente antes de considerarla terminada
+La migración `20261201070000_cerca_restore_free_directory.sql` restaura el modelo mixto después de las migraciones anteriores:
 
-1. Completar en terminos.html y privacidad.html el nombre o razón social, domicilio y correo real del responsable; revisar jurídicamente ambos textos antes del lanzamiento.
-2. Probar registro, confirmación de correo, inicio y recuperación de contraseña desde un navegador real.
-3. Probar envío de una solicitud con una cuenta normal.
-4. Probar revisión y publicación con la cuenta superadministradora.
-5. Probar los permisos reales con sesiones de usuario y superadministrador.
-6. Conectar el repositorio a Netlify Free y desplegar esta versión; el sitio Netlify actual no está vinculado a este repositorio. Netlify indica que su plan gratuito permite proyectos comerciales, sujeto a un límite mensual de créditos; el alojamiento gratuito no incluye garantía de disponibilidad.
+- Acepta fichas gratuitas `directory_free` con precio cero y estado de pago `not_required`.
+- La ficha gratuita queda pendiente de moderación y solo se publica tras aprobación.
+- No crea justificantes de pago para las fichas gratuitas.
+- Las promociones conservan las tarifas 4/6/9 € y requieren pago verificado.
+- La reactivación administrativa conserva la ausencia de caducidad de las fichas gratuitas.
+- Las estadísticas del panel cuentan las fichas gratuitas activas.
+- No cambia tablas, políticas ni datos de CAJUMAV.
 
-No incluir claves secretas, claves service-role, credenciales ni datos bancarios en archivos públicos. La clave publicable del backend se puede utilizar en el cliente porque la seguridad se aplica mediante RLS y funciones del servidor.
+**Aplicación pendiente:** ejecutar el archivo SQL completo en el SQL Editor de Supabase después del estado de producción indicado arriba. La migración no se ha aplicado automáticamente.
 
+## Validaciones
 
-## Monetización visible en la web (rama feature/monetizacion-cercadeti)
+- Sintaxis JavaScript comprobada con `node --check`.
+- Pruebas de búsqueda por sinónimos, scoring, categorías y distancias.
+- GitHub Actions: validación de módulos, mapa, aislamiento, enlaces internos y comprobaciones del directorio superada.
+- Pendiente tras aplicar la migración: probar envío gratuito, aprobación/rechazo, lectura anónima, promoción de pago y panel con una sesión real.
+- Pendiente antes del lanzamiento: completar los datos legales y conectar/desplegar el repositorio en Netlify. No se ha desplegado esta versión.
 
-- El menú principal incluye accesos a "Contrata y destaca tu negocio" y "Quitar publicidad para siempre".
-- `contrata.html`: ficha básica gratuita y tarifas orientativas de promociones, pendientes de validación definitiva por el titular. Las solicitudes se envían por correo a cercadetiapp2026@gmail.com; no hay cobro automático integrado.
-- `sin-publicidad.html`: explica la futura compra única vitalicia para eliminar anuncios. El precio queda pendiente de fijar y no se cobra todavía.
-- Los términos describen la ficha básica gratuita, los planes de visibilidad, el proceso de contratación por correo y la futura modalidad vitalicia sin anuncios.
-- La política de privacidad anticipa la futura integración de publicidad de terceros y exige actualizar proveedor/consentimiento antes de activarla.
-- Esta rama no se ha fusionado ni desplegado. No se ha modificado el backend ni se ha activado una red publicitaria o sistema de pagos.
-
-
-## Aislamiento administrativo y mapa
-
-- El panel de Cerca de Ti administra únicamente cerca_listings y cerca_payment_reports. Se han retirado del panel las consultas y acciones sobre perfiles de mensajería y reportes de CAJUMAV.
-- La autorización administrativa se copia una sola vez desde los superadministradores vigentes a public.cerca_admins. Para conceder o retirar acceso administrativo de Cerca en el futuro, se modifica esa tabla desde el SQL Editor; no se alteran los roles globales de CAJUMAV.
-- Las coordenadas de negocio son opcionales, deben guardarse en pareja y tienen validación de rango. El formulario actual no las solicita todavía; quedan preparadas para los futuros pines.
-- Aplicar en Supabase SQL Editor el archivo completo `cerca-de-aqui/supabase/migrations/20261127110000_cerca_free_listing_and_admin_isolation.sql`. No ejecutar por separado los bloques de esta migración.
