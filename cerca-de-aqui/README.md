@@ -114,7 +114,7 @@ Precios finales con IVA incluido. La suscripción se renueva en el periodo elegi
 ### Publicación y despliegue
 
 1. La rama `main` publica automáticamente GitHub Pages mediante `.github/workflows/pages.yml`. URL: `https://laloma381-cmyk.github.io/CERCADETI/`. Netlify también conserva el proyecto `cercadetiapp` con base `cerca-de-aqui`, publish `.`.
-2. Aplica la migración `supabase/migrations/20261201210000_cerca_paypal_recurring_subscriptions.sql` en el proyecto `cxdfejzmeqrjhzupdhdb`.
+2. Aplica la migración `supabase/migrations/20261201221752_cerca_paypal_recurring_subscriptions.sql` en el proyecto `cxdfejzmeqrjhzupdhdb`.
 3. Despliega las cuatro funciones PayPal con Supabase CLI o desde el panel de Supabase.
 4. En sandbox, prueba una suscripción, la cancelación y el webhook antes de aceptar pagos reales.
 5. Para producción, cambia `PAYPAL_ENV=live`, pega el Client ID Live en `paypal-config.js` y configura los secretos Live y el webhook de producción.
