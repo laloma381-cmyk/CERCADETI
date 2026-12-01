@@ -1,0 +1,10 @@
+project_id = "cxdfejzmeqrjhzupdhdb"
+
+[functions.paypal-create-order]
+verify_jwt = true
+
+[functions.paypal-capture-order]
+verify_jwt = true
+
+[functions.paypal-client-token]
+verify_jwt = true
