@@ -134,6 +134,7 @@ jobs:
               "cancelación desde la interfaz": "paypal-cancel-subscription" in plans and "Cancelar renovación" in plans,
               "suscripciones y catálogo protegidos con RLS": "enable row level security" in migration.lower() and "cerca_paypal_catalog" in migration and "paypal_subscription_id" in migration,
               "funciones de backend presentes": all((root / "supabase/functions" / name / "index.ts").exists() for name in functions),
+              "periodos recurrentes y cancelables": "total_cycles:0" in (root / "supabase/functions/paypal-create-subscription/index.ts").read_text(encoding="utf-8") and "interval_count:period" in (root / "supabase/functions/paypal-create-subscription/index.ts").read_text(encoding="utf-8") and "paypal-cancel-subscription" in plans,
               "verificación de firma del webhook": "verify-webhook-signature" in (root / "supabase/functions/paypal-subscription-webhook/index.ts").read_text(encoding="utf-8"),
               "banner propio y AdSense configurable": "Anuncia tu negocio aquí desde 6 €/mes" in ad_config and "adsenseClient" in ad_config and "mountAdBanner" in ads,
               "sin anuncios mientras el periodo pagado siga vigente": 'in("status",["active","cancelled"])' in app and "cercaHasNoAds" in ads,
