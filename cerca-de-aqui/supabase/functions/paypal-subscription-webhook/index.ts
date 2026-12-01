@@ -15,7 +15,7 @@ Deno.serve(async req=>{
   const {data:existing,error}=await admin.from("cerca_subscriptions").select("id,status").eq("paypal_subscription_id",subscriptionId).maybeSingle();
   if(error)throw error;if(!existing)return new Response(JSON.stringify({received:true,unknownSubscription:true}),{status:200,headers:{"Content-Type":"application/json"}});
   const types:Record<string,string>={"BILLING.SUBSCRIPTION.ACTIVATED":"active","BILLING.SUBSCRIPTION.CANCELLED":"cancelled","BILLING.SUBSCRIPTION.SUSPENDED":"suspended","BILLING.SUBSCRIPTION.EXPIRED":"expired","PAYMENT.SALE.COMPLETED":"active"};
-  const nextStatus=types[event.event_type];if(!nextStatus)return new Response(JSON.stringify({received:true,ignored:true}),{status:200,headers:{"Content-Type":"application/json"}});
+  let nextStatus=types[event.event_type];if(!nextStatus)return new Response(JSON.stringify({received:true,ignored:true}),{status:200,headers:{"Content-Type":"application/json"}});if(event.event_type==="PAYMENT.SALE.COMPLETED"&&existing.status==="cancelled")nextStatus="cancelled";
   let expiresAt: string|null=null;
   if(nextStatus==="active"){
    const detail=await fetch(base+"/v1/billing/subscriptions/"+encodeURIComponent(subscriptionId),{headers:{Authorization:"Bearer "+access}}),sub=await detail.json();
