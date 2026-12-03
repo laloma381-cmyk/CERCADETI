@@ -1,4 +1,4 @@
-name: Publicar Cerca de Ti en GitHub Pages
+name: Publicar Cerca de Ti en GitHub Pages # despliegue automático
 
 on:
   push:
