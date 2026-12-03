@@ -1590,3 +1590,17 @@ textarea:focus-visible {
     right: 10px;
   }
 }
+
+
+/* Monetización temporalmente desactivada: conservar módulos y datos para el futuro. */
+.desktop-nav a[href="anunciate.html"],
+.drawer-footer a[href="anunciate.html"],
+.drawer-footer a[href="publicidad.html"],
+.side-links a[href="anunciate.html"],
+.side-links a[href="publicidad.html"],
+[data-admin-tab="campaigns"],
+[data-admin-section="campaigns"],
+#categorySponsorBar,
+#adBanner {
+  display: none !important;
+}
