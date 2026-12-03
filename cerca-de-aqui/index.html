@@ -105,7 +105,7 @@ const mapTerms={'Todos':'supermercados, tiendas, restaurantes y servicios','Host
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 window.openPanel=id=>$(id).classList.add('show');
 window.closePanel=id=>$(id).classList.remove('show');
-window.showInfo=(title,body)=>{$('infoTitle').textContent=title;$('infoText').textContent=body;closePanel('menuPanel');openPanel('infoPanel')};
+window.showInfo=(title,body)=>{$('infoTitle').textContent=title;$('infoText').innerHTML=body;closePanel('menuPanel');openPanel('infoPanel')};
 window.showContact=()=>{$('infoTitle').textContent='Contacto';$('infoText').className='message contact-copy';$('infoText').innerHTML='<p>¿Tienes una consulta o necesitas ayuda? Estamos aquí para atenderte.</p><div class="contact-detail"><b>Teléfono:</b><br><a href="tel:+34614442739">614 442 739</a></div><div class="contact-detail"><b>Email:</b><br><a href="mailto:cercadetiapp2026@gmail.com">cercadetiapp2026@gmail.com</a></div>';closePanel('menuPanel');openPanel('infoPanel')};
 window.openAuth=(mode='signin')=>{openPanel('authModal');window.setAuthMode(mode);updateAuthUI()};
 window.openAd=()=>{if(!currentUser){pendingAdOpen=true;openAuth();$('authMessage').textContent='Inicia sesión para enviar la ficha de tu negocio.';$('authMessage').hidden=false;return}if(!currentConsent){pendingAdOpen=true;openPanel('consentModal');return}openPanel('adModal');togglePaymentFields()};
