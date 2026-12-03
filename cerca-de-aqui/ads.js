@@ -27,11 +27,15 @@ export function setAdRuntimeSettings(settings) {
     adsense_enabled: Boolean(settings.adsense_enabled),
     adsense_client: String(settings.adsense_client || ''),
     adsense_slot: String(settings.adsense_slot || ''),
-    campaigns_enabled: settings.campaigns_enabled !== false,
+    campaigns_enabled: ADS_CONFIG.enabled && settings.campaigns_enabled !== false,
   };
 }
 
 export async function loadActiveCampaigns() {
+  if (!ADS_CONFIG.enabled) {
+    liveCampaigns = [];
+    return liveCampaigns;
+  }
   try {
     const nowIso = new Date().toISOString();
     const { data, error } = await supabase
@@ -133,6 +137,11 @@ export function getCategorySponsor(category, locality) {
 export function mountAdBanner(target = '#adBanner', category = 'Todos', locality = '') {
   const host = typeof target === 'string' ? document.querySelector(target) : target;
   if (!host) return;
+  if (!ADS_CONFIG.enabled && !ADS_CONFIG.adsenseEnabled) {
+    host.hidden = true;
+    host.replaceChildren();
+    return;
+  }
 
   // 1. Direct Banner Campaign (if active)
   const banners = filterCampaigns('banner_top', category, locality);
@@ -179,15 +188,9 @@ export function mountAdBanner(target = '#adBanner', category = 'Todos', locality
     return;
   }
 
-  // 3. Local Business Self-Promo Banner (always allowed, no user pricing)
-  host.hidden = false;
-  host.innerHTML = `<a class="ad-card-banner" href="${esc(ADS_CONFIG.plansUrl)}">
-    <div style="display:grid;gap:2px;min-width:0">
-      <span class="ad-badge">Publicidad local</span>
-      <strong style="font-size:14px">${esc(ADS_CONFIG.fallbackText)}</strong>
-    </div>
-    <span class="btn btn-secondary" style="min-height:36px;padding:0 12px">Anúnciate →</span>
-  </a>`;
+  // Sin campañas ni AdSense: no mostrar espacios ni llamadas comerciales.
+  host.hidden = true;
+  host.replaceChildren();
 }
 
 document.addEventListener('click', (e) => {
