@@ -41,7 +41,8 @@ jobs:
               "contenedor Leaflet presente": 'id="localMap"' in html,
               "CSS de Leaflet": "leaflet@1.9.4/dist/leaflet.css" in html,
               "JavaScript de Leaflet": "leaflet@1.9.4/dist/leaflet.js" in html,
-              "tiles de OpenStreetMap": "tile.openstreetmap.org" in html,
+              "cartografía CARTO basada en OpenStreetMap": "basemaps.cartocdn.com/rastertiles/voyager" in html and "openstreetmap.org/copyright" in html,
+              "carga de comercios y puntos de interés": "overpass-api.de/api/interpreter" in html and "loadOsmPlaces" in html,
               "mapa inicializado": "initMap();" in html,
               "centro por defecto de Pilar": "37.8657,-0.7906" in html,
           }
