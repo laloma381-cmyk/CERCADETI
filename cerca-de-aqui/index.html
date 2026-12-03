@@ -189,4 +189,4 @@ async function loadAdmin(){if(window.loadAdmin)await window.loadAdmin()}
 supabase.auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY'){recoveryMode=true;openPanel('authModal');updateAuthUI()}setTimeout(()=>refreshSession(),0)});
 initMap();drawCategories();updateMap();refreshSession();
 </script>
-<script type="module" src="directory.js"></script><script type="module" src="admin.js"></script><script type="module">import { refreshAdBanner } from "./ads.js";window.cercaRefreshAdBanner=refreshAdBanner;refreshAdBanner();if("serviceWorker" in navigator)navigator.serviceWorker.register("./service-worker.js").catch(console.warn);</script></body></html>
+<script type="module" src="directory.js"></script><script type="module" src="admin.js"></script><script type="module">import { refreshAdBanner } from "./ads.js";window.cercaRefreshAdBanner=refreshAdBanner;refreshAdBanner();if("serviceWorker" in navigator)navigator.serviceWorker.register("./service-worker.js?v=20261203-2",{updateViaCache:"none"}).catch(console.warn);</script></body></html>
