@@ -1,0 +1,3 @@
+# Archivo ads.txt para Google AdSense
+# Cuando Google AdSense apruebe tu cuenta, sustituye pub-0000000000000000 por tu ID de editor real:
+# google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0

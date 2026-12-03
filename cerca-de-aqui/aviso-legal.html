@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Aviso legal · Cerca de Ti, para Ti</title>
+  <meta name="theme-color" content="#0E7C86">
+  <link rel="stylesheet" href="redesign.css">
+</head>
+<body style="overflow:auto;height:auto">
+  <header class="app-header">
+    <a class="brand" href="index.html"><span>Cerca de <em>Ti</em></span></a>
+    <a class="btn btn-outline" href="index.html">← Volver</a>
+  </header>
+  <main style="max-width:800px;margin:28px auto;padding:0 16px 60px">
+    <article class="admin-row" style="background:var(--surface);padding:24px;gap:12px">
+      <h1 style="margin:0">Aviso legal</h1>
+      <p>En cumplimiento de la Ley 34/2002 (LSSI-CE), se informa de los datos identificativos del servicio <strong>Cerca de Ti, para Ti</strong>:</p>
+      <ul>
+        <li><strong>Titular:</strong> <span id="legalOwner"></span></li>
+        <li><strong>Ubicación:</strong> <span id="legalCity"></span></li>
+        <li><strong>Correo de contacto:</strong> <a id="legalEmail" href="#"></a></li>
+        <li><strong>Teléfono de contacto:</strong> <span id="legalPhone"></span></li>
+      </ul>
+      <p>El acceso y navegación por el directorio es libre y gratuito.</p>
+    </article>
+  </main>
+  <script type="module">
+    import { LEGAL_CONFIG } from './legal-config.js';
+    document.getElementById('legalOwner').textContent = LEGAL_CONFIG.ownerName;
+    document.getElementById('legalCity').textContent = LEGAL_CONFIG.locality;
+    document.getElementById('legalPhone').textContent = LEGAL_CONFIG.contactPhone;
+    const mail = document.getElementById('legalEmail');
+    mail.href = 'mailto:' + LEGAL_CONFIG.contactEmail;
+    mail.textContent = LEGAL_CONFIG.contactEmail;
+  </script>
+</body>
+</html>

@@ -1,27 +1,1031 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { withAds } from './ads.js';
-import { norm,catMatch,parseSearch,scoreListing,isOpenNow,distanceKm,fmtDistance } from './search-utils.js';
-const db=createClient('https://cxdfejzmeqrjhzupdhdb.supabase.co','sb_publishable_ehPHgUjPgr89ECFdmcTufw_aoOPPx9R');
-const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let listings=[],filtered=[],category='Todos',featured=false,page=0,layer=null,openNow=false,nearMe=false,userPos=null;
-const pageSize=20,isSponsored=x=>!!(x.is_featured||x.plan==='featured');
-const categoryOK=x=>catMatch(x,category);
-function icon(cat){const c=norm(cat);if(/hostel|rest|cafe|bar|panader/.test(c))return'🍽️';if(/belleza|pelu|estet/.test(c))return'💇';if(/salud|farm|med/.test(c))return'💊';if(/comerc|tiend/.test(c))return'🛍️';if(/hogar|repar/.test(c))return'🛠️';if(/motor|taller/.test(c))return'🚗';return'🧑‍💼'}
-function activeOK(x){const t=Date.now();return !(x.starts_at&&new Date(x.starts_at).getTime()>t)&&!(x.expires_at&&new Date(x.expires_at).getTime()<=t)}
-function applyDistances(){listings.forEach(x=>x._d=userPos&&x.latitude!=null&&x.longitude!=null?distanceKm(userPos.lat,userPos.lon,+x.latitude,+x.longitude):null)}
-function refreshFiltered(){const parsed=parseSearch($('q')?.value||''),now=new Date();let rows=listings.map(x=>({x,s:scoreListing(x,parsed)})).filter(r=>r.s>0&&categoryOK(r.x)&&(!featured||isSponsored(r.x))&&(!openNow||isOpenNow(r.x.opening_hours,now)===true));if(nearMe&&userPos)rows.sort((a,b)=>(a.x._d??Infinity)-(b.x._d??Infinity));else rows.sort((a,b)=>(Number(isSponsored(b.x))-Number(isSponsored(a.x)))||(b.s-a.s));filtered=rows.map(r=>r.x);page=Math.min(page,Math.max(0,Math.ceil(filtered.length/pageSize)-1));updateHint(parsed);render()}
-function updateHint(p){const el=$('searchHint');if(!el)return;if(p.raw.trim()&&p.groups.length&&category==='Todos'){el.innerHTML='💡 ¿Buscas '+p.groups.map(g=>'<button type="button" class="sort-btn" data-hint="'+esc(g)+'">'+esc(g)+'</button>').join(' ')+'?';el.hidden=false}else{el.hidden=true;el.innerHTML=''}}
-function render(){if(!$('cards'))return;const now=new Date(),rows=filtered.slice(page*pageSize,(page+1)*pageSize);$('resultCount').textContent=filtered.length+' negocios encontrados'+(nearMe&&userPos?' · ordenados por distancia':'');$('cards').innerHTML=rows.length?withAds(rows.map(x=>{const phone=String(x.contact_phone||'').replace(/[^0-9]/g,''),tel=String(x.contact_phone||'').trim(),map='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([x.address,x.locality].filter(Boolean).join(', ')),sponsored=isSponsored(x),photo=x.photo_url?'<img class="business-photo" src="'+esc(x.photo_url)+'" alt="Foto de '+esc(x.title)+'" loading="lazy">':'<div class="business-photo business-fallback">'+icon(x.category)+'</div>',ribbon=sponsored?'<span class="business-ribbon sponsored">⭐ PATROCINADO</span>':'<span class="business-ribbon">'+esc(x.category||'Negocio local')+'</span>',st=isOpenNow(x.opening_hours,now),badge=st===true?' <b style="color:#13856c">· 🟢 Abierto ahora</b>':st===false?' <b style="color:#c23d51">· 🔴 Cerrado</b>':'',dist=x._d!=null?' · <b>'+fmtDistance(x._d)+'</b>':'';return '<article class="business-card"><div class="business-photo-wrap">'+photo+ribbon+'</div><div class="business-card-content"><h3>'+esc(x.title)+'</h3><span class="business-tag">'+esc(x.category)+'</span><p class="business-meta">📍 '+esc([x.locality,x.address].filter(Boolean).join(' · ')||'Dirección no facilitada')+dist+'</p><p class="business-meta">🕒 '+esc(x.opening_hours||'Horario no facilitado')+badge+'</p></div><div class="business-actions"><a href="tel:'+esc(tel)+'">📞 Llamar</a><a href="https://wa.me/'+phone+'" target="_blank" rel="noopener">💬 WhatsApp</a><a href="'+map+'" target="_blank" rel="noopener">📍 Cómo llegar</a></div></article>'})):'<div class="empty"><b>Aún no hay negocios en esta búsqueda</b>Prueba otra palabra o categoría'+(openNow?', o quita el filtro "Abierto ahora"':'')+'. ¿Conoces un comercio que debería aparecer?<br><a class="action" href="contrata.html">Registrar un comercio</a></div>';const pages=Math.max(1,Math.ceil(filtered.length/pageSize));$('pageInfo').textContent='Página '+(page+1)+' de '+pages;$('prevPage').disabled=page===0;$('nextPage').disabled=page>=pages-1;$('listingPagination').style.display=pages>1?'flex':'none';updateMarkers(filtered)}
-function updateMarkers(rows){const map=window.cercaMap;if(!map||!window.L)return;if(!layer)layer=window.L.layerGroup().addTo(map);layer.clearLayers();rows.forEach(x=>{if(x.latitude==null||x.longitude==null)return;const m=window.L.marker([+x.latitude,+x.longitude]);m.bindPopup('<b>'+esc(x.title)+'</b><br>'+esc(x.locality)+(x.address?'<br>'+esc(x.address):''));layer.addLayer(m)})}
-async function load(){$('cards').innerHTML='<div class="empty"><b>Cargando negocios…</b>Actualizando el directorio.</div>';const {data,error}=await db.from('cerca_listings').select('id,title,category,locality,address,description,contact_phone,plan,starts_at,expires_at,latitude,longitude,photo_url,opening_hours,is_featured,created_by_admin').order('is_featured',{ascending:false}).order('starts_at',{ascending:false}).range(0,499);if(error){console.error('Cerca de Ti:',error);$('resultCount').textContent='Directorio temporalmente no disponible';$('cards').innerHTML='<div class="empty"><b>Estamos actualizando el directorio</b>Inténtalo de nuevo en unos segundos.<br><button class="action" onclick="loadListings()">Reintentar</button></div>';return}listings=(data||[]).filter(activeOK);applyDistances();refreshFiltered()}
-window.loadListings=load;
-window.searchListings=()=>{if($('q').value.trim()&&category!=='Todos'){category='Todos';document.querySelectorAll('.chip').forEach(b=>b.classList.toggle('active',b.dataset.cat==='Todos'));document.querySelectorAll('.category-option').forEach(b=>b.classList.toggle('active',b.dataset.cat==='Todos'))}page=0;refreshFiltered()};
-window.changePage=d=>{const pages=Math.max(1,Math.ceil(filtered.length/pageSize));page=Math.max(0,Math.min(pages-1,page+d));render()};
-window.setTab=tab=>{document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));featured=tab==='featured';$('tabFeatured').classList.toggle('active',featured);$('tabExplore').classList.toggle('active',!featured);$('listingTitle').textContent=featured?'Negocios destacados':'Negocios cerca de ti';page=0;refreshFiltered()};
-function setupFilters(){const host=$('quickCategories');if(!host||$('filterRow'))return;document.head.insertAdjacentHTML('beforeend','<style>.sort-btn[aria-pressed="true"]{background:#5548e8;color:#fff;border-color:#5548e8}#geoMsg,#searchHint{padding:0 16px 8px;font-size:12px;color:#4e5872}#filterRow{display:flex;gap:8px;flex-wrap:wrap;padding:0 15px 10px}</style>');host.insertAdjacentHTML('afterend','<div id="filterRow"><button type="button" class="sort-btn" id="btnNear" aria-pressed="false">📍 Cerca de mí</button><button type="button" class="sort-btn" id="btnOpen" aria-pressed="false">🟢 Abierto ahora</button></div><div id="geoMsg" hidden></div><div id="searchHint" hidden></div>');$('btnOpen').addEventListener('click',()=>{openNow=!openNow;$('btnOpen').setAttribute('aria-pressed',String(openNow));page=0;refreshFiltered()});$('btnNear').addEventListener('click',()=>{const msg=$('geoMsg');if(nearMe){nearMe=false;userPos=null;applyDistances();$('btnNear').setAttribute('aria-pressed','false');msg.hidden=true;page=0;refreshFiltered();return}if(!navigator.geolocation){msg.textContent='Este navegador no permite obtener la ubicación.';msg.hidden=false;return}msg.textContent='Buscando tu ubicación…';msg.hidden=false;navigator.geolocation.getCurrentPosition(pos=>{userPos={lat:pos.coords.latitude,lon:pos.coords.longitude};nearMe=true;applyDistances();$('btnNear').setAttribute('aria-pressed','true');msg.textContent='Mostrando primero lo más cercano a ti.';if(window.cercaMap)window.cercaMap.setView([userPos.lat,userPos.lon],15);page=0;refreshFiltered()},()=>{msg.textContent='No se pudo acceder a tu ubicación. Revisa el permiso del navegador.';msg.hidden=false},{enableHighAccuracy:true,timeout:12000})})}
-setupFilters();
-function setupFreeListingForm(){const plan=$('plan');if(!plan)return;if(![...plan.options].some(o=>o.value==='directory_free')){const o=document.createElement('option');o.value='directory_free';o.textContent='Ficha básica gratuita · sin caducidad';plan.insertBefore(o,plan.options[0]||null)}plan.value='directory_free';window.togglePaymentFields=()=>{const free=plan.value==='directory_free';if($('paymentFields'))$('paymentFields').hidden=free;if($('freeListingNote')){$('freeListingNote').hidden=!free;$('freeListingNote').textContent='La ficha gratuita no tiene coste ni caducidad. Se publicará cuando el equipo la revise y apruebe.'}if($('paymentMethod'))$('paymentMethod').required=!free};window.submitAd=async e=>{e.preventDefault();const u=await db.auth.getUser();if(!u.data.user){$('adMessage').textContent='Inicia sesión para enviar tu ficha.';$('adMessage').hidden=false;return}const b=$('submitAdButton');b.disabled=true;b.textContent='Enviando…';$('adMessage').hidden=true;const selected=plan.value;try{const payload={title:$('adTitle').value.trim(),category:$('category').value,locality:$('locality').value,description:$('description').value.trim(),contact_phone:$('phone').value.trim(),plan:selected};const {error}=await db.rpc('cerca_submit_listing',{p_listing:payload,p_method:selected==='directory_free'?null:$('paymentMethod').value,p_reference_note:$('paymentNote').value.trim()});if(error)throw error;$('adMessage').textContent=selected==='directory_free'?'Ficha recibida. La revisaremos antes de publicarla; no tiene coste ni caducidad.':'Solicitud recibida. Revisaremos el pago y el anuncio; solo entonces comenzará el periodo contratado.';$('adMessage').hidden=false;$('adForm').reset();plan.value='directory_free';window.togglePaymentFields()}catch(err){console.error(err);$('adMessage').textContent=err.message||'No se pudo guardar la solicitud.';$('adMessage').hidden=false}finally{b.disabled=false;b.textContent='Enviar solicitud'}};window.togglePaymentFields()}
-setupFreeListingForm();
-document.addEventListener('click',e=>{const h=e.target.closest('[data-hint]');if(h){const chip=document.querySelector('.chip[data-cat="'+h.dataset.hint+'"]');if(chip)chip.click();return}const chip=e.target.closest('.chip');if(chip){e.preventDefault();e.stopImmediatePropagation();category=chip.dataset.cat||'Todos';featured=false;page=0;document.querySelectorAll('.chip').forEach(b=>b.classList.toggle('active',b===chip));document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));$('tabExplore').classList.add('active');$('listingTitle').textContent=category==='Todos'?'Negocios cerca de ti':category+' cerca de ti';refreshFiltered();return}const option=e.target.closest('.category-option');if(option){e.preventDefault();e.stopImmediatePropagation();category=option.dataset.cat||'Todos';featured=false;page=0;document.querySelectorAll('.chip').forEach(b=>b.classList.toggle('active',b.dataset.cat===category));document.querySelectorAll('.category-option').forEach(b=>b.classList.toggle('active',b===option));$('listingTitle').textContent=category==='Todos'?'Negocios cerca de ti':category+' cerca de ti';refreshFiltered();closePanel('categoryPanel')}},true);
-db.auth.onAuthStateChange(()=>setTimeout(load,150));
-load();
+import { supabase } from './supabase-client.js';
+import {
+  APP_VERSION,
+  CATEGORIES,
+  DEFAULT_LOCALITY,
+  DEFAULT_RADIUS_KM,
+  EMPTY_QUICK_ACCESS,
+  PAYMENTS_ENABLED,
+  PRIVACY_VERSION,
+  TERMS_VERSION,
+} from './app-config.js';
+import {
+  getCategorySponsor,
+  loadActiveCampaigns,
+  mountAdBanner,
+  setAdRuntimeSettings,
+  withAds,
+} from './ads.js';
+import {
+  catMatch,
+  distanceKm,
+  fmtDistance,
+  isOpenNow,
+  norm,
+  parseSearch,
+  scoreListing,
+} from './search-utils.js';
+import {
+  centerMapOnPlace,
+  centerOnUserGps,
+  geocodeLocality,
+  initMap,
+  setOwnMapListings,
+} from './map.js';
+import { initAIAssistant, openAIAssistant } from './ai-assistant.js';
+import { initCookieBanner } from './cookies-banner.js';
+import { initPWA } from './pwa.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (v) =>
+  String(v ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  }[c]));
+
+const RECENT_CACHE_KEY = 'cerca_recent_listings_v2';
+const THEME_STORAGE_KEY = 'cerca_theme_v2';
+const PAGE_SIZE = 20;
+
+let currentUser = null;
+let currentConsent = false;
+let isAdmin = false;
+let listings = [];
+let filtered = [];
+let activeCategory = 'Todos';
+let activeTab = 'explore'; // explore | featured
+let openNowOnly = false;
+let nearMeOnly = false;
+let userPos = null;
+let activeLocality = DEFAULT_LOCALITY;
+let activeRadiusKm = DEFAULT_RADIUS_KM;
+let page = 0;
+let authMode = 'signin';
+let recoveryMode = false;
+let pendingOpenAfterAuth = null;
+let searchTimer = null;
+
+function iconFor(cat) {
+  const c = norm(cat);
+  if (/hostel|rest|cafe|bar|panader/.test(c)) return '🍽️';
+  if (/belleza|pelu|estet/.test(c)) return '💇';
+  if (/salud|farm|med|dent/.test(c)) return '💊';
+  if (/comerc|tiend|super/.test(c)) return '🛍️';
+  if (/hogar|repar|fontan/.test(c)) return '🛠️';
+  if (/motor|taller|gasolin/.test(c)) return '🚗';
+  return '🧑‍💼';
+}
+
+function isSponsored(x) {
+  return Boolean(x.is_featured || x.plan === 'featured');
+}
+
+function isActiveDate(x) {
+  const now = Date.now();
+  if (x.starts_at && new Date(x.starts_at).getTime() > now) return false;
+  if (x.expires_at && new Date(x.expires_at).getTime() <= now) return false;
+  return true;
+}
+
+function trackEvent(eventType, listingId = null, meta = {}) {
+  supabase
+    .rpc('cerca_track_event', {
+      p_event_type: eventType,
+      p_listing_id: listingId,
+      p_campaign_id: null,
+      p_meta: meta,
+    })
+    .then(() => {}, () => {});
+}
+
+function applyTheme(theme) {
+  const target = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', target);
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, target);
+  } catch {
+    // ignore
+  }
+  document.querySelectorAll('[data-toggle-theme]').forEach((btn) => {
+    btn.setAttribute('aria-pressed', String(target === 'dark'));
+    btn.textContent = target === 'dark' ? '☀️ Claro' : '🌙 Oscuro';
+  });
+}
+
+function showSkeletons() {
+  const cards = $('cards');
+  if (!cards) return;
+  cards.innerHTML = Array.from({ length: 4 })
+    .map(
+      () => `<div class="skeleton-card" aria-hidden="true">
+        <div class="skeleton-box skeleton-img"></div>
+        <div class="skeleton-box skeleton-line"></div>
+        <div class="skeleton-box skeleton-line short"></div>
+      </div>`
+    )
+    .join('');
+}
+
+function renderCategoriesUI() {
+  const chipsHost = $('quickCategories');
+  if (chipsHost) {
+    chipsHost.innerHTML = CATEGORIES.map(
+      (c) =>
+        `<button type="button" class="chip${c.id === activeCategory ? ' active' : ''}" data-cat="${esc(c.id)}">${c.emoji} ${esc(c.label)}</button>`
+    ).join('');
+  }
+}
+
+function applyDistances() {
+  listings.forEach((x) => {
+    x._d =
+      userPos && x.latitude != null && x.longitude != null
+        ? distanceKm(userPos.lat, userPos.lon, Number(x.latitude), Number(x.longitude))
+        : null;
+  });
+}
+
+function refreshFiltered() {
+  const queryText = $('q')?.value || '';
+  const parsed = parseSearch(queryText);
+  const now = new Date();
+  const featuredOnly = activeTab === 'featured';
+
+  let rows = listings
+    .map((x) => ({ x, score: scoreListing(x, parsed) }))
+    .filter((row) => {
+      if (row.score <= 0) return false;
+      if (!catMatch(row.x, activeCategory)) return false;
+      if (featuredOnly && !isSponsored(row.x)) return false;
+      if (openNowOnly && isOpenNow(row.x.opening_hours, now) !== true) return false;
+      if (
+        nearMeOnly &&
+        userPos &&
+        row.x._d != null &&
+        activeRadiusKm > 0 &&
+        row.x._d > activeRadiusKm
+      ) {
+        return false;
+      }
+      return true;
+    });
+
+  if (nearMeOnly && userPos) {
+    rows.sort((a, b) => (a.x._d ?? Infinity) - (b.x._d ?? Infinity));
+  } else {
+    rows.sort(
+      (a, b) =>
+        Number(isSponsored(b.x)) - Number(isSponsored(a.x)) || b.score - a.score
+    );
+  }
+
+  filtered = rows.map((r) => r.x);
+  const maxPage = Math.max(0, Math.ceil(filtered.length / PAGE_SIZE) - 1);
+  page = Math.min(page, maxPage);
+
+  renderListings();
+  setOwnMapListings(filtered);
+}
+
+function renderListings() {
+  const cards = $('cards');
+  if (!cards) return;
+
+  const now = new Date();
+  const slice = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+
+  if ($('resultCount')) {
+    $('resultCount').textContent =
+      `${filtered.length} ${filtered.length === 1 ? 'negocio encontrado' : 'negocios encontrados'}` +
+      (nearMeOnly && userPos ? ' · ordenados por distancia' : '');
+  }
+
+  // Category sponsor slot
+  const sponsorBar = $('categorySponsorBar');
+  if (sponsorBar) {
+    const sponsor = getCategorySponsor(activeCategory, activeLocality);
+    if (sponsor) {
+      sponsorBar.hidden = false;
+      sponsorBar.innerHTML = `<span><strong>${esc(activeCategory)}</strong> patrocinado por <strong>${esc(sponsor.advertiser)}</strong> · ${esc(sponsor.title)}</span>
+        <a class="btn btn-outline" style="min-height:32px;padding:0 10px" href="${esc(sponsor.target_url)}" target="_blank" rel="sponsored noopener noreferrer" data-ad-click="${esc(sponsor.id)}">Ver →</a>`;
+    } else {
+      sponsorBar.hidden = true;
+    }
+  }
+
+  mountAdBanner('#adBanner', activeCategory, activeLocality);
+
+  if (!slice.length) {
+    cards.innerHTML = `<div class="empty">
+      <b>No hemos encontrado fichas con ese filtro</b>
+      <span>Prueba con otra palabra, desactiva algún filtro o explora directamente estas categorías populares:</span>
+      <div class="empty-shortcuts">
+        ${EMPTY_QUICK_ACCESS.map(
+          (s) =>
+            `<button type="button" class="chip" data-empty-cat="${esc(s.cat)}">${s.emoji} ${esc(s.label)}</button>`
+        ).join('')}
+      </div>
+      <button type="button" class="action" data-open-register>＋ Registrar mi negocio gratis</button>
+    </div>`;
+  } else {
+    const htmlCards = slice.map((x) => {
+      const phoneDigits = String(x.contact_phone || '').replace(/[^0-9]/g, '');
+      const telHref = String(x.contact_phone || '').trim();
+      const sponsored = isSponsored(x);
+      const openState = isOpenNow(x.opening_hours, now);
+      const statusBadge =
+        openState === true
+          ? `<span class="status-pill open">● Abierto ahora</span>`
+          : openState === false
+            ? `<span class="status-pill closed">● Cerrado</span>`
+            : '';
+      const distText = x._d != null ? ` · <strong>${esc(fmtDistance(x._d))}</strong>` : '';
+      const photo = x.photo_url
+        ? `<img class="business-photo" src="${esc(x.photo_url)}" alt="Foto de ${esc(x.title)}" loading="lazy">`
+        : `<div class="business-photo business-fallback" aria-hidden="true">${iconFor(x.category)}</div>`;
+      const ribbon = sponsored
+        ? `<span class="business-ribbon sponsored">★ Destacado</span>`
+        : `<span class="business-ribbon">${esc(x.category || 'Negocio local')}</span>`;
+
+      return `<article class="business-card${sponsored ? ' is-featured' : ''}">
+        <div class="business-photo-wrap">${photo}${ribbon}</div>
+        <div class="business-card-content">
+          <div class="business-card-top">
+            <h3>${esc(x.title)}</h3>
+            ${statusBadge}
+          </div>
+          <span class="business-tag">${esc(x.category)}</span>
+          <p class="business-meta">📍 ${esc([x.address, x.locality].filter(Boolean).join(', ') || 'Ubicación local')}${distText}</p>
+          ${x.opening_hours ? `<p class="business-meta">🕒 ${esc(x.opening_hours)}</p>` : ''}
+        </div>
+        <div class="business-actions">
+          ${telHref ? `<a class="btn btn-call" href="tel:${esc(telHref)}" data-track="call_click" data-id="${esc(x.id)}">📞 Llamar</a>` : `<button type="button" class="btn btn-outline" disabled>Sin teléfono</button>`}
+          ${phoneDigits ? `<a class="btn btn-whatsapp" href="https://wa.me/${phoneDigits}" target="_blank" rel="noopener noreferrer" data-track="whatsapp_click" data-id="${esc(x.id)}">💬 WhatsApp</a>` : `<button type="button" class="btn btn-outline" disabled>Sin WhatsApp</button>`}
+          <button type="button" class="btn btn-outline" data-open-detail="${esc(x.id)}">Ver ficha</button>
+        </div>
+      </article>`;
+    });
+
+    cards.innerHTML = withAds(htmlCards, activeCategory, activeLocality);
+  }
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  if ($('pageInfo')) $('pageInfo').textContent = `Página ${page + 1} de ${totalPages}`;
+  if ($('prevPage')) $('prevPage').disabled = page === 0;
+  if ($('nextPage')) $('nextPage').disabled = page >= totalPages - 1;
+  if ($('listingPagination')) $('listingPagination').hidden = totalPages <= 1;
+}
+
+export async function loadListings() {
+  showSkeletons();
+  try {
+    const { data, error } = await supabase
+      .from('cerca_listings')
+      .select(
+        'id,title,category,locality,address,description,contact_phone,plan,starts_at,expires_at,latitude,longitude,photo_url,opening_hours,is_featured,created_by_admin'
+      )
+      .order('is_featured', { ascending: false })
+      .order('starts_at', { ascending: false })
+      .range(0, 499);
+
+    if (error) throw error;
+    listings = (data || []).filter(isActiveDate);
+    try {
+      localStorage.setItem(RECENT_CACHE_KEY, JSON.stringify(listings.slice(0, 80)));
+    } catch {
+      // ignore
+    }
+  } catch (err) {
+    console.warn('Cargando caché local del directorio:', err?.message);
+    try {
+      const cached = localStorage.getItem(RECENT_CACHE_KEY);
+      listings = cached ? JSON.parse(cached) : [];
+    } catch {
+      listings = [];
+    }
+  }
+  applyDistances();
+  refreshFiltered();
+}
+
+async function loadAppSettings() {
+  try {
+    const { data, error } = await supabase
+      .from('cerca_app_settings')
+      .select('*')
+      .eq('id', 1)
+      .maybeSingle();
+    if (!error && data) {
+      setAdRuntimeSettings(data);
+      if (data.hero_title && $('listingTitle') && activeTab === 'explore' && activeCategory === 'Todos') {
+        $('listingTitle').textContent = data.hero_title;
+      }
+    }
+  } catch {
+    // Table optional before migration
+  }
+}
+
+window.loadListings = loadListings;
+window.cercaGetContextListings = () => filtered;
+window.cercaGetActiveLocality = () => activeLocality;
+window.cercaGetActiveCategory = () => activeCategory;
+
+window.openBusinessDetail = (id) => {
+  const item = listings.find((x) => x.id === id);
+  if (!item) return;
+  trackEvent('listing_view', item.id);
+
+  const phoneDigits = String(item.contact_phone || '').replace(/[^0-9]/g, '');
+  const telHref = String(item.contact_phone || '').trim();
+  const mapUrl = `https://www.openstreetmap.org/?mlat=${item.latitude || 37.8657}&mlon=${item.longitude || -0.7906}#map=17/${item.latitude || 37.8657}/${item.longitude || -0.7906}`;
+
+  $('detailTitle').textContent = item.title;
+  $('detailBody').innerHTML = `
+    ${item.photo_url ? `<img src="${esc(item.photo_url)}" alt="${esc(item.title)}" style="width:100%;max-height:220px;object-fit:cover;border-radius:14px;margin-bottom:12px">` : ''}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <span class="business-tag">${esc(item.category)}</span>
+      ${isSponsored(item) ? '<span class="ad-badge">★ Negocio destacado</span>' : '<span class="ad-badge" style="background:var(--primary-soft);color:var(--primary-dark)">✓ Ficha verificada</span>'}
+    </div>
+    <p class="business-meta" style="font-size:14px;margin-bottom:8px">📍 ${esc([item.address, item.locality].filter(Boolean).join(', '))}</p>
+    ${item.opening_hours ? `<p class="business-meta" style="font-size:14px;margin-bottom:8px">🕒 ${esc(item.opening_hours)}</p>` : ''}
+    <p style="font-size:15px;line-height:1.6;margin:10px 0 16px">${esc(item.description || 'Comercio o servicio local en Cerca de Ti.')}</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">
+      ${telHref ? `<a class="btn btn-call" href="tel:${esc(telHref)}" data-track="call_click" data-id="${esc(item.id)}">📞 Llamar</a>` : ''}
+      ${phoneDigits ? `<a class="btn btn-whatsapp" href="https://wa.me/${phoneDigits}" target="_blank" rel="noopener noreferrer" data-track="whatsapp_click" data-id="${esc(item.id)}">💬 WhatsApp</a>` : ''}
+      <a class="btn btn-outline" href="${mapUrl}" target="_blank" rel="noopener noreferrer">🗺️ Ver en mapa</a>
+    </div>
+  `;
+  $('detailPanel')?.classList.add('show');
+};
+
+window.openClaimModal = (prefill = {}) => {
+  if (!currentUser) {
+    pendingOpenAfterAuth = () => window.openClaimModal(prefill);
+    openAuthModal('signin', 'Inicia sesión o crea una cuenta gratuita para registrar o reclamar tu ficha.');
+    return;
+  }
+  if (!currentConsent) {
+    pendingOpenAfterAuth = () => window.openClaimModal(prefill);
+    $('consentModal')?.classList.add('show');
+    return;
+  }
+
+  $('adForm')?.reset();
+  $('adTitle').value = prefill.title || '';
+  if (prefill.category && [...$('category').options].some((o) => o.value === prefill.category)) {
+    $('category').value = prefill.category;
+  }
+  $('locality').value = prefill.locality || activeLocality;
+  $('adAddress').value = prefill.address || '';
+  $('adHours').value = '';
+  $('adLat').value = prefill.latitude != null ? String(prefill.latitude) : '';
+  $('adLon').value = prefill.longitude != null ? String(prefill.longitude) : '';
+  $('adOsmId').value = prefill.osm_id || '';
+  $('adSource').value = prefill.osm_id ? 'osm_claim' : 'own';
+  $('adModalHeading').textContent = prefill.osm_id
+    ? 'Reclamar ficha gratuita de negocio'
+    : 'Publicar negocio gratis';
+  $('adMessage').hidden = true;
+  $('adModal')?.classList.add('show');
+};
+
+function openAuthModal(mode = 'signin', note = '') {
+  authMode = mode;
+  $('authModal')?.classList.add('show');
+  updateAuthUI(note);
+}
+
+function updateAuthUI(note = '') {
+  const signedIn = Boolean(currentUser);
+  $('signOut').hidden = !signedIn;
+  $('accountDashboardBox').hidden = !signedIn;
+  $('authForm').hidden = signedIn || recoveryMode;
+  $('recoveryForm').hidden = !recoveryMode;
+  $('authActions').hidden = signedIn || recoveryMode;
+
+  $('nameField').hidden = authMode !== 'signup';
+  $('signupConfirmField').hidden = authMode !== 'signup';
+  $('signupConfirmPassword').required = authMode === 'signup';
+  $('termsField').hidden = authMode !== 'signup';
+  $('privacyField').hidden = authMode !== 'signup';
+  $('termsAccepted').disabled = authMode !== 'signup';
+  $('privacyAccepted').disabled = authMode !== 'signup';
+
+  $('authTitle').textContent = recoveryMode
+    ? 'Nueva contraseña'
+    : signedIn
+      ? 'Mi cuenta gratuita'
+      : authMode === 'signup'
+        ? 'Crear cuenta gratis'
+        : 'Iniciar sesión';
+  $('authSubmit').textContent = authMode === 'signup' ? 'Crear cuenta gratis' : 'Entrar';
+
+  if (signedIn) {
+    $('accountUserEmail').textContent = currentUser.email || '';
+    loadMySubmittedListings();
+  }
+
+  if (note) {
+    $('authMessage').textContent = note;
+    $('authMessage').className = 'message';
+    $('authMessage').hidden = false;
+  } else {
+    $('authMessage').hidden = true;
+  }
+
+  // Admin buttons (server-verified RPC cerca_is_admin)
+  document.querySelectorAll('[data-admin-only]').forEach((el) => {
+    el.hidden = !isAdmin;
+  });
+}
+
+async function loadMySubmittedListings() {
+  const box = $('myListingsList');
+  if (!box || !currentUser) return;
+  box.textContent = 'Cargando tus fichas…';
+  try {
+    const { data, error } = await supabase
+      .from('cerca_listings')
+      .select('id,title,category,locality,publication_status,rejection_reason,created_at')
+      .eq('owner_id', currentUser.id)
+      .order('created_at', { ascending: false })
+      .limit(20);
+    if (error) throw error;
+    if (!data?.length) {
+      box.innerHTML = '<p class="message">Todavía no has enviado ninguna ficha de negocio.</p>';
+      return;
+    }
+    const labels = {
+      pending: '⏳ En revisión',
+      published: '✅ Publicada',
+      rejected: '❌ Rechazada',
+      blocked: '⏸ Pausada',
+      expired: '⌛ Finalizada',
+    };
+    box.innerHTML = data
+      .map(
+        (row) => `<div class="admin-row">
+          <strong>${esc(row.title)}</strong>
+          <span class="business-meta">${esc(row.locality)} · ${esc(row.category)} · ${labels[row.publication_status] || esc(row.publication_status)}</span>
+          ${row.rejection_reason ? `<span class="field-error">Motivo: ${esc(row.rejection_reason)}</span>` : ''}
+        </div>`
+      )
+      .join('');
+  } catch {
+    box.innerHTML = '<p class="message">No se pudieron cargar tus fichas ahora mismo.</p>';
+  }
+}
+
+async function ensureConsent(user) {
+  const { data, error } = await supabase
+    .from('cerca_user_consents')
+    .select('id')
+    .eq('user_id', user.id)
+    .order('accepted_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  if (data) return true;
+  const meta = user.user_metadata || {};
+  if (meta.cerca_terms_accepted === true && meta.cerca_privacy_acknowledged === true) {
+    await storeConsent(user.id, false);
+    return true;
+  }
+  return false;
+}
+
+async function storeConsent(userId, marketingOptIn = false) {
+  const { error } = await supabase.from('cerca_user_consents').insert({
+    user_id: userId,
+    terms_version: TERMS_VERSION,
+    privacy_version: PRIVACY_VERSION,
+    accepted_at: new Date().toISOString(),
+    marketing_opt_in: marketingOptIn,
+    app_version: APP_VERSION,
+  });
+  if (error && !String(error.message || '').includes('duplicate')) {
+    throw error;
+  }
+}
+
+async function refreshSession() {
+  const { data } = await supabase.auth.getSession();
+  currentUser = data.session?.user || null;
+  isAdmin = false;
+  let hasConsent = false;
+
+  if (currentUser) {
+    try {
+      hasConsent = await ensureConsent(currentUser);
+    } catch {
+      hasConsent = false;
+    }
+    if (hasConsent) {
+      const { data: adminFlag, error } = await supabase.rpc('cerca_is_admin');
+      isAdmin = !error && adminFlag === true;
+    }
+  }
+
+  currentConsent = Boolean(currentUser && hasConsent);
+  updateAuthUI();
+
+  if (currentUser && !hasConsent) {
+    $('consentModal')?.classList.add('show');
+  } else {
+    $('consentModal')?.classList.remove('show');
+  }
+
+  if (currentUser && hasConsent && typeof pendingOpenAfterAuth === 'function') {
+    const fn = pendingOpenAfterAuth;
+    pendingOpenAfterAuth = null;
+    $('authModal')?.classList.remove('show');
+    fn();
+  }
+
+  window.cercaOnAdminState?.(isAdmin, currentUser);
+}
+
+function wireAuthForms() {
+  $('authForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('authSubmit');
+    btn.disabled = true;
+    try {
+      const email = $('email').value.trim();
+      const password = $('password').value;
+      if (authMode === 'signup') {
+        if (password !== $('signupConfirmPassword').value) {
+          throw new Error('Las contraseñas no coinciden.');
+        }
+        if (!$('termsAccepted').checked || !$('privacyAccepted').checked) {
+          throw new Error('Debes aceptar los términos y la política de privacidad.');
+        }
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: {
+              display_name: $('displayName').value.trim(),
+              cerca_terms_accepted: true,
+              cerca_privacy_acknowledged: true,
+              cerca_terms_version: TERMS_VERSION,
+              cerca_privacy_version: PRIVACY_VERSION,
+            },
+          },
+        });
+        if (error) throw error;
+        if (data.session) await supabase.auth.signOut();
+        $('authMessage').textContent =
+          'Cuenta creada. Revisa tu correo y confirma el enlace antes de iniciar sesión.';
+        $('authMessage').className = 'message ok';
+        $('authMessage').hidden = false;
+        return;
+      }
+
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      if (!data.user?.email_confirmed_at) {
+        await supabase.auth.signOut();
+        throw new Error('Confirma primero tu correo electrónico desde el enlace recibido.');
+      }
+      await refreshSession();
+      $('authModal')?.classList.remove('show');
+    } catch (err) {
+      $('authMessage').textContent = err.message || 'No se pudo completar el acceso.';
+      $('authMessage').className = 'message error';
+      $('authMessage').hidden = false;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $('toggleSignupBtn')?.addEventListener('click', () => {
+    authMode = authMode === 'signup' ? 'signin' : 'signup';
+    $('toggleSignupBtn').textContent =
+      authMode === 'signup' ? 'Ya tengo cuenta · Entrar' : 'Crear cuenta gratis';
+    updateAuthUI();
+  });
+
+  $('resetPwdBtn')?.addEventListener('click', async () => {
+    const email = $('email').value.trim();
+    if (!email) {
+      $('authMessage').textContent = 'Escribe primero tu correo electrónico.';
+      $('authMessage').className = 'message error';
+      $('authMessage').hidden = false;
+      return;
+    }
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: location.origin + location.pathname,
+    });
+    $('authMessage').textContent = error
+      ? error.message
+      : 'Si el correo existe, te hemos enviado un enlace para recuperar la contraseña.';
+    $('authMessage').className = error ? 'message error' : 'message ok';
+    $('authMessage').hidden = false;
+  });
+
+  $('recoveryForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const p1 = $('newPassword').value;
+    if (p1 !== $('confirmPassword').value) {
+      $('authMessage').textContent = 'Las contraseñas no coinciden.';
+      $('authMessage').className = 'message error';
+      $('authMessage').hidden = false;
+      return;
+    }
+    const { error } = await supabase.auth.updateUser({ password: p1 });
+    if (error) {
+      $('authMessage').textContent = error.message;
+      $('authMessage').className = 'message error';
+      $('authMessage').hidden = false;
+      return;
+    }
+    recoveryMode = false;
+    await refreshSession();
+  });
+
+  $('signOut')?.addEventListener('click', async () => {
+    await supabase.auth.signOut();
+    await refreshSession();
+  });
+
+  $('consentForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!currentUser) return;
+    try {
+      await storeConsent(currentUser.id, false);
+      $('consentModal')?.classList.remove('show');
+      await refreshSession();
+    } catch (err) {
+      alert(err.message || 'No se pudo guardar tu aceptación.');
+    }
+  });
+
+  // RGPD Export Own Data
+  $('rgpdExportBtn')?.addEventListener('click', async () => {
+    if (!currentUser) return;
+    try {
+      const { data, error } = await supabase.rpc('cerca_export_own_data');
+      const payload = error
+        ? { user: { id: currentUser.id, email: currentUser.email }, exportedAt: new Date().toISOString() }
+        : data;
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'mis-datos-cerca-de-ti.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      alert(err.message || 'No se pudieron exportar los datos.');
+    }
+  });
+
+  // RGPD Delete Account
+  $('rgpdDeleteAccountBtn')?.addEventListener('click', async () => {
+    if (!currentUser) return;
+    const confirmed = window.confirm(
+      '¿Seguro que quieres borrar permanentemente tu cuenta y tus fichas asociadas? Esta acción no se puede deshacer.'
+    );
+    if (!confirmed) return;
+    try {
+      const { error } = await supabase.rpc('cerca_delete_own_account');
+      if (error) throw error;
+      await supabase.auth.signOut();
+      await refreshSession();
+      $('authModal')?.classList.remove('show');
+    } catch (err) {
+      alert(
+        err.message ||
+          'No se pudo eliminar la cuenta automáticamente. Escríbenos a cercadetiapp2026@gmail.com.'
+      );
+    }
+  });
+}
+
+function wireFreeBusinessForm() {
+  $('adForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = $('adMessage');
+    const btn = $('submitAdButton');
+    if (!currentUser || !currentConsent) {
+      msg.textContent = 'Inicia sesión y acepta las condiciones antes de enviar.';
+      msg.className = 'message error';
+      msg.hidden = false;
+      return;
+    }
+
+    const title = $('adTitle').value.trim();
+    const description = $('description').value.trim();
+    const phone = $('phone').value.trim();
+    const address = $('adAddress').value.trim();
+    const locality = $('locality').value.trim();
+
+    // Anti-spam & malicious link / PII check
+    if (/https?:\/\/|www\./i.test(description) || /https?:\/\/|www\./i.test(title)) {
+      msg.textContent = 'No incluyas enlaces externos en el título o la descripción.';
+      msg.className = 'message error';
+      msg.hidden = false;
+      return;
+    }
+    if (/\b[XYZxyz]?\d{7,8}[A-Za-z]\b/.test(description)) {
+      msg.textContent = 'Por privacidad, no escribas ningún DNI/NIE en la ficha pública.';
+      msg.className = 'message error';
+      msg.hidden = false;
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Enviando ficha…';
+    msg.hidden = true;
+
+    try {
+      let lat = $('adLat').value ? Number($('adLat').value) : null;
+      let lon = $('adLon').value ? Number($('adLon').value) : null;
+      if ((lat == null || lon == null) && address) {
+        try {
+          const [gLat, gLon] = await geocodeLocality(`${address}, ${locality}`);
+          lat = gLat;
+          lon = gLon;
+        } catch {
+          lat = null;
+          lon = null;
+        }
+      }
+
+      const payload = {
+        title,
+        category: $('category').value,
+        locality,
+        address,
+        opening_hours: $('adHours').value.trim(),
+        description,
+        contact_phone: phone,
+        plan: 'directory_free',
+        latitude: lat,
+        longitude: lon,
+        osm_id: $('adOsmId').value || null,
+        source: $('adSource').value || 'own',
+      };
+
+      const { error } = await supabase.rpc('cerca_submit_listing', {
+        p_listing: payload,
+        p_method: null,
+        p_reference_note: '',
+      });
+      if (error) throw error;
+
+      msg.textContent =
+        '¡Ficha gratuita recibida! El equipo la revisará muy pronto antes de publicarla.';
+      msg.className = 'message ok';
+      msg.hidden = false;
+      $('adForm').reset();
+    } catch (err) {
+      msg.textContent = err.message || 'No se pudo enviar la ficha. Inténtalo de nuevo.';
+      msg.className = 'message error';
+      msg.hidden = false;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Enviar ficha gratuita';
+    }
+  });
+}
+
+function wireNavigationAndFilters() {
+  // Search input
+  const searchInput = $('q');
+  const clearBtn = $('searchClearBtn');
+  searchInput?.addEventListener('input', () => {
+    if (clearBtn) clearBtn.hidden = !searchInput.value;
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      page = 0;
+      if (searchInput.value.trim().length >= 3) {
+        trackEvent('search', null, { q: searchInput.value.trim().slice(0, 60) });
+      }
+      refreshFiltered();
+    }, 220);
+  });
+  clearBtn?.addEventListener('click', () => {
+    searchInput.value = '';
+    clearBtn.hidden = true;
+    page = 0;
+    refreshFiltered();
+  });
+
+  // Category chips & empty-state shortcuts
+  document.addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-cat], [data-empty-cat]');
+    if (chip) {
+      activeCategory = chip.dataset.cat || chip.dataset.emptyCat || 'Todos';
+      activeTab = 'explore';
+      page = 0;
+      renderCategoriesUI();
+      updateTabStates();
+      if ($('listingTitle')) {
+        $('listingTitle').textContent =
+          activeCategory === 'Todos' ? 'Negocios cerca de ti' : `${activeCategory} cerca de ti`;
+      }
+      refreshFiltered();
+      return;
+    }
+
+    const detailBtn = e.target.closest('[data-open-detail]');
+    if (detailBtn) {
+      window.openBusinessDetail(detailBtn.dataset.openDetail);
+      return;
+    }
+
+    const trackBtn = e.target.closest('[data-track]');
+    if (trackBtn) {
+      trackEvent(trackBtn.dataset.track, trackBtn.dataset.id || null);
+      return;
+    }
+
+    if (e.target.closest('[data-open-register]')) {
+      window.openClaimModal({});
+      return;
+    }
+
+    if (e.target.closest('[data-open-account]')) {
+      openAuthModal('signin');
+      return;
+    }
+  });
+
+  // Quick filters
+  $('btnNear')?.addEventListener('click', async () => {
+    if (nearMeOnly) {
+      nearMeOnly = false;
+      userPos = null;
+      $('btnNear').setAttribute('aria-pressed', 'false');
+      applyDistances();
+      page = 0;
+      refreshFiltered();
+      return;
+    }
+    try {
+      const pos = await centerOnUserGps();
+      userPos = pos;
+      nearMeOnly = true;
+      $('btnNear').setAttribute('aria-pressed', 'true');
+      applyDistances();
+      page = 0;
+      refreshFiltered();
+    } catch (err) {
+      alert(err.message);
+    }
+  });
+
+  $('btnOpen')?.addEventListener('click', () => {
+    openNowOnly = !openNowOnly;
+    $('btnOpen').setAttribute('aria-pressed', String(openNowOnly));
+    page = 0;
+    refreshFiltered();
+  });
+
+  $('btnFeaturedFilter')?.addEventListener('click', () => {
+    activeTab = activeTab === 'featured' ? 'explore' : 'featured';
+    updateTabStates();
+    page = 0;
+    refreshFiltered();
+  });
+
+  // Explore / Featured tabs
+  const updateTabStates = () => {
+    document.querySelectorAll('[data-nav-tab]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.navTab === activeTab);
+    });
+    $('btnFeaturedFilter')?.setAttribute('aria-pressed', String(activeTab === 'featured'));
+    if ($('listingTitle')) {
+      $('listingTitle').textContent =
+        activeTab === 'featured'
+          ? 'Negocios destacados'
+          : activeCategory === 'Todos'
+            ? 'Negocios cerca de ti'
+            : `${activeCategory} cerca de ti`;
+    }
+  };
+
+  document.querySelectorAll('[data-nav-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeTab = btn.dataset.navTab || 'explore';
+      updateTabStates();
+      page = 0;
+      refreshFiltered();
+    });
+  });
+
+  // Pagination
+  $('prevPage')?.addEventListener('click', () => {
+    page = Math.max(0, page - 1);
+    renderListings();
+  });
+  $('nextPage')?.addEventListener('click', () => {
+    const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+    page = Math.min(totalPages - 1, page + 1);
+    renderListings();
+  });
+
+  // Location Panel
+  $('locationButton')?.addEventListener('click', () => {
+    $('locationPanel')?.classList.add('show');
+  });
+  $('useGpsPanelBtn')?.addEventListener('click', async () => {
+    const msg = $('gpsMessage');
+    msg.textContent = 'Buscando tu ubicación…';
+    try {
+      const pos = await centerOnUserGps();
+      userPos = pos;
+      nearMeOnly = true;
+      $('btnNear')?.setAttribute('aria-pressed', 'true');
+      $('localityInput').value = `${pos.lat.toFixed(5)}, ${pos.lon.toFixed(5)}`;
+      msg.textContent = 'Ubicación encontrada. Pulsa Aplicar zona.';
+      applyDistances();
+      refreshFiltered();
+    } catch (err) {
+      msg.textContent = err.message;
+    }
+  });
+  $('applyLocationBtn')?.addEventListener('click', async () => {
+    activeLocality = $('localityInput').value.trim() || DEFAULT_LOCALITY;
+    activeRadiusKm = Number($('radiusRange').value) || DEFAULT_RADIUS_KM;
+    $('locationButton').textContent = `📍 ${activeLocality} · ${activeRadiusKm} km`;
+    $('locationPanel')?.classList.remove('show');
+    await centerMapOnPlace(activeLocality, activeRadiusKm);
+    refreshFiltered();
+  });
+
+  // Theme toggle
+  document.querySelectorAll('[data-toggle-theme]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme');
+      applyTheme(current === 'dark' ? 'light' : 'dark');
+    });
+  });
+
+  // Modals close on backdrop or close button
+  document.querySelectorAll('.panel').forEach((panel) => {
+    panel.addEventListener('click', (e) => {
+      if (e.target === panel) panel.classList.remove('show');
+    });
+  });
+  document.querySelectorAll('[data-close-panel]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      $(btn.dataset.closePanel)?.classList.remove('show');
+    });
+  });
+  $('menuOpenBtn')?.addEventListener('click', () => {
+    $('menuPanel')?.classList.add('show');
+  });
+
+  // Payment notice check
+  if (!PAYMENTS_ENABLED) {
+    document.querySelectorAll('[data-payments-only]').forEach((el) => {
+      el.hidden = true;
+    });
+  }
+
+  window.cercaOnCookieChange = () => {
+    mountAdBanner('#adBanner', activeCategory, activeLocality);
+  };
+}
+
+async function boot() {
+  try {
+    const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+    if (savedTheme) applyTheme(savedTheme);
+  } catch {
+    // ignore
+  }
+
+  renderCategoriesUI();
+  wireNavigationAndFilters();
+  wireAuthForms();
+  wireFreeBusinessForm();
+  initCookieBanner();
+  initAIAssistant();
+  initPWA();
+  initMap();
+
+  trackEvent('page_view');
+
+  await Promise.all([loadAppSettings(), loadActiveCampaigns(), refreshSession()]);
+  await loadListings();
+
+  supabase.auth.onAuthStateChange((event) => {
+    if (event === 'PASSWORD_RECOVERY') {
+      recoveryMode = true;
+      openAuthModal('signin');
+    }
+    setTimeout(() => refreshSession(), 120);
+  });
+
+  window.openAIAssistant = openAIAssistant;
+}
+
+boot();

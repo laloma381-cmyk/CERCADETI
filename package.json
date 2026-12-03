@@ -1,0 +1,16 @@
+{
+  "name": "cerca-de-ti",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --check server.js lib/zip.js cerca-de-aqui/app-config.js cerca-de-aqui/legal-config.js cerca-de-aqui/supabase-client.js cerca-de-aqui/map.js cerca-de-aqui/ai-assistant.js cerca-de-aqui/cookies-banner.js cerca-de-aqui/pwa.js cerca-de-aqui/directory.js cerca-de-aqui/admin.js cerca-de-aqui/ads.js cerca-de-aqui/ads-config.js cerca-de-aqui/paypal-config.js cerca-de-aqui/search-utils.js cerca-de-aqui/service-worker.js",
+    "lint": "node --check server.js lib/zip.js cerca-de-aqui/app-config.js cerca-de-aqui/legal-config.js cerca-de-aqui/supabase-client.js cerca-de-aqui/map.js cerca-de-aqui/ai-assistant.js cerca-de-aqui/cookies-banner.js cerca-de-aqui/pwa.js cerca-de-aqui/directory.js cerca-de-aqui/admin.js cerca-de-aqui/ads.js cerca-de-aqui/ads-config.js cerca-de-aqui/paypal-config.js cerca-de-aqui/search-utils.js cerca-de-aqui/service-worker.js"
+  },
+  "dependencies": {
+    "@google/genai": "^3.7.0",
+    "express": "^4.21.2"
+  }
+}

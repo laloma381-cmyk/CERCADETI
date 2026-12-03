@@ -1,89 +1,35 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0E7C86"><meta name="description" content="Contrata los planes de Cerca de Ti con PayPal o tarjeta. Precios finales con IVA incluido.">
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon.svg">
-<title>Planes por periodo · Cerca de Ti</title>
-<style>
-:root{color-scheme:light;--ink:#1f2a33;--muted:#66727a;--teal:#0e7c86;--paper:#fbf7f0;--line:#e6dfd2}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-header{background:linear-gradient(135deg,#102d35,#0e7c86);color:#fff;padding:24px 20px 34px}
-.wrap{width:min(980px,100%);margin:auto;padding:0 16px 42px}.back{color:#e6f4f2;text-decoration:none;font-weight:750}.hero h1{font-size:clamp(30px,6vw,46px);line-height:1.05;letter-spacing:-1.5px;margin:24px 0 10px}.hero p{color:#e0efed;max-width:680px;margin:0}
-.period-picker{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 16px}.period-picker button{border:1px solid #d9d0c2;border-radius:999px;background:#fff;color:#43515a;padding:11px 16px;font-weight:800;cursor:pointer}.period-picker button[aria-pressed=true]{background:#0e7c86;border-color:#0e7c86;color:#fff}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.plan{background:#fff;border:1px solid var(--line);border-radius:22px;padding:22px;display:flex;flex-direction:column;box-shadow:0 12px 30px #34291b0d;min-width:0}.plan.featured{border:2px solid #0e7c86}.tag{color:#0e7c86;font-size:11px;font-weight:950;letter-spacing:.7px;text-transform:uppercase}.plan h2{font-size:22px;line-height:1.2;letter-spacing:-.6px;margin:8px 0}.desc{color:var(--muted);font-size:14px;min-height:44px}.price{font-size:38px;line-height:1.15;font-weight:950;letter-spacing:-1.5px;margin:17px 0 2px}.equiv{font-size:13px;font-weight:800;color:#0e7c86;min-height:21px}.features{padding-left:19px;color:#526069;font-size:13px;flex:1}
-.paypal-box{margin-top:14px;min-height:48px}.paypal-button-wrap{width:100%;min-height:48px}.paypal-note{font-size:12px;color:#66727a;margin:9px 0 0}.legal{font-size:12px;color:#66727a;text-align:center;margin:18px 0 0}.notice{border:1px solid var(--line);background:#fff;border-radius:16px;padding:14px;margin-top:18px;font-size:13px;color:#59656d}.notice a{color:var(--teal);font-weight:800}.status{display:none;border-radius:12px;padding:12px;margin:14px 0;font-size:13px;font-weight:700}.status.show{display:block}.status.ok{background:#e8f5ef;color:#176447}.status.error{background:#fff0ee;color:#a33c2c}
-.plan-state{margin-top:12px;padding:12px;border-radius:12px;background:#f0f7f6;color:#075e65;font-size:12px;font-weight:750}.cancel-plan{margin-top:8px;border:1px solid #e8c9c4;background:#fff8f6;color:#9e3b2e;border-radius:10px;padding:10px;font-weight:800;font-size:12px;cursor:pointer}.cancel-plan[hidden]{display:none}
-paypal-button{display:block;width:100%;min-height:48px}
-@media(max-width:767px){.wrap{padding-left:20px;padding-right:20px}.grid{grid-template-columns:1fr;gap:14px}.plan{padding:21px;border-radius:19px}.desc{min-height:0}.hero h1{font-size:32px}.period-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.period-picker button{padding:13px 8px}.price{font-size:35px}}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Cerca de Ti es gratuito para usuarios</title>
+  <meta name="theme-color" content="#0E7C86">
+  <link rel="stylesheet" href="redesign.css">
 </head>
-<body>
-<header class="hero"><div class="wrap"><a class="back" href="index.html">← Volver a Cerca de Ti</a><h1>Planes por periodo</h1><p>Elige cuánto tiempo quieres destacar tu negocio o navegar sin publicidad. Selecciona un periodo y los dos planes actualizarán su precio al instante.</p></div></header>
-<main class="wrap">
-<div class="period-picker" role="group" aria-label="Selecciona el periodo">
-<button type="button" data-months="1" aria-pressed="true">1 mes</button>
-<button type="button" data-months="3" aria-pressed="false">Trimestre</button>
-<button type="button" data-months="6" aria-pressed="false">Semestre</button>
-<button type="button" data-months="12" aria-pressed="false">Año</button>
-</div>
-<div id="paymentStatus" class="status" role="status" aria-live="polite"></div>
-<section class="grid" aria-label="Planes disponibles">
-<article class="plan featured" id="plan-business-profile" data-plan="business_profile">
-<span class="tag">Plan A · Visibilidad comercial</span><h2>Perfil ampliado negocio</h2>
-<p class="desc">Destaca tu comercio con teléfono, WhatsApp, dirección interactiva, fotos y horario.</p>
-<div class="price" data-price>6,00 €</div><div class="equiv" data-equivalent></div>
-<ul class="features"><li>Ficha comercial ampliada</li><li>Teléfono y acceso directo a WhatsApp</li><li>Dirección interactiva, fotos y horario</li><li>Renovación según el periodo elegido, cancelable cuando quieras</li></ul>
-<div class="paypal-box" id="paypal-business"></div>
-<div class="plan-state" id="state-business" hidden></div><button class="cancel-plan" id="cancel-business" type="button" hidden>Cancelar renovación</button>
-<p class="paypal-note">Paga con PayPal. Si PayPal ofrece pago con tarjeta para tu cuenta y región, podrás seleccionarlo durante el proceso seguro de pago.</p>
-</article>
-<article class="plan" id="plan-ad-free" data-plan="ad_free">
-<span class="tag">Plan B · Experiencia limpia</span><h2>Navegación sin anuncios</h2>
-<p class="desc">Elimina la publicidad en toda la aplicación durante el periodo contratado.</p>
-<div class="price" data-price>1,99 €</div><div class="equiv" data-equivalent></div>
-<ul class="features"><li>Oculta los banners publicitarios de Cerca de Ti</li><li>Válido para tu cuenta durante el periodo elegido</li><li>Renovación según el periodo elegido, cancelable cuando quieras</li></ul>
-<div class="paypal-box" id="paypal-adfree"></div>
-<div class="plan-state" id="state-adfree" hidden></div><button class="cancel-plan" id="cancel-adfree" type="button" hidden>Cancelar renovación</button>
-<p class="paypal-note">Paga con PayPal. Si PayPal ofrece pago con tarjeta para tu cuenta y región, podrás seleccionarlo durante el proceso seguro de pago.</p>
-</article>
-</section>
-<p class="legal">Precios finales con IVA incluido. Cancela cuando quieras.</p>
-<div class="notice">Las suscripciones se renuevan automáticamente cada periodo hasta que las canceles. Al cancelar, no se realizarán nuevos cobros y conservarás el acceso hasta el final del periodo ya pagado. Para contratar, inicia sesión previamente desde <a href="index.html">Mi cuenta</a>. <a href="terminos.html">Términos</a> · <a href="privacidad.html">Privacidad</a>.</div>
-</main>
-<script type="module">
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { PAYPAL_CLIENT_ID, PAYPAL_ENV } from "./paypal-config.js";
-const SUPABASE_URL="https://cxdfejzmeqrjhzupdhdb.supabase.co";
-const SUPABASE_KEY="sb_publishable_ehPHgUjPgr89ECFdmcTufw_aoOPPx9R";
-const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
-const plans={business_profile:{1:{price:6,eq:""},3:{price:15,eq:"5,00 €/mes"},6:{price:27,eq:"4,50 €/mes"},12:{price:48,eq:"4,00 €/mes — Ahorra un 33 %"}},ad_free:{1:{price:1.99,eq:""},3:{price:4.99,eq:"1,66 €/mes"},6:{price:8.99,eq:"1,50 €/mes"},12:{price:14.99,eq:"1,25 €/mes — Ahorra un 37 %"}}};
-let selectedMonths=1,sdk=null;
-const fmt=n=>n.toLocaleString("es-ES",{style:"currency",currency:"EUR"});
-const status=(msg,type="ok")=>{const el=document.querySelector("#paymentStatus");el.textContent=msg;el.className="status show "+type;};
-function paint(){document.querySelectorAll("[data-months]").forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.months)===selectedMonths)));document.querySelectorAll("[data-plan]").forEach(card=>{const item=plans[card.dataset.plan][selectedMonths];card.querySelector("[data-price]").textContent=fmt(item.price);card.querySelector("[data-equivalent]").textContent=item.eq;});}
-document.querySelectorAll("[data-months]").forEach(b=>b.addEventListener("click",()=>{selectedMonths=Number(b.dataset.months);paint();}));
-async function currentUser(){const {data,error}=await supabase.auth.getSession();if(error)throw error;return data.session?.user||null;}
-async function createSubscription(product,months){const user=await currentUser();if(!user)throw new Error("Inicia sesión desde Mi cuenta antes de contratar.");const {data,error}=await supabase.functions.invoke("paypal-create-subscription",{body:{product,months}});if(error||!data?.subscriptionId)throw new Error(data?.error||error?.message||"No se pudo crear la suscripción.");return {subscriptionId:data.subscriptionId};}
-async function confirmSubscription(subscriptionId,product,months){const {data,error}=await supabase.functions.invoke("paypal-confirm-subscription",{body:{subscriptionId,product,months}});if(error||!data?.success)throw new Error(data?.error||error?.message||"PayPal todavía no ha confirmado la suscripción.");status("¡Suscripción activa! Próxima renovación: "+(data.subscription.expires_at?new Date(data.subscription.expires_at).toLocaleDateString("es-ES"):"según el periodo contratado")+".");await refreshPlanStates();}
-async function refreshPlanStates(){const user=await currentUser();for(const product of ["business_profile","ad_free"]){const key=product==="business_profile"?"business":"adfree",state=document.querySelector("#state-"+key),cancel=document.querySelector("#cancel-"+key);state.hidden=true;cancel.hidden=true;if(!user)continue;const {data,error}=await supabase.from("cerca_subscriptions").select("status,expires_at,period_months").eq("user_id",user.id).eq("product_code",product).in("status",["active","cancelled"]).gt("expires_at",new Date().toISOString()).order("expires_at",{ascending:false}).limit(1).maybeSingle();if(error){console.warn(error);continue;}if(data){state.hidden=false;state.textContent=data.status==="cancelled"?"Renovación cancelada. Acceso hasta "+new Date(data.expires_at).toLocaleDateString("es-ES")+".":"Suscripción activa hasta "+new Date(data.expires_at).toLocaleDateString("es-ES")+". Se renovará según el periodo contratado.";cancel.hidden=data.status!=="active";}}}
-async function cancelSubscription(product){try{const {data,error}=await supabase.functions.invoke("paypal-cancel-subscription",{body:{product}});if(error||!data?.success)throw new Error(data?.error||error?.message||"No se pudo cancelar.");status("Renovación cancelada. Mantendrás el acceso hasta "+(data.accessUntil?new Date(data.accessUntil).toLocaleDateString("es-ES"):"el final del periodo pagado")+".");await refreshPlanStates();}catch(e){status(e.message,"error");}}
-document.querySelector("#cancel-business").addEventListener("click",()=>cancelSubscription("business_profile"));
-document.querySelector("#cancel-adfree").addEventListener("click",()=>cancelSubscription("ad_free"));
-async function loadPayPal(){
- if(!PAYPAL_CLIENT_ID||PAYPAL_CLIENT_ID==="PEGA_AQUI_TU_CLIENT_ID"){document.querySelectorAll(".paypal-box").forEach(el=>el.innerHTML='<p class="paypal-note">PayPal se activa al pegar tu Client ID en <b>paypal-config.js</b> y configurar los secretos del servidor.</p>');return;}
- await new Promise((resolve,reject)=>{const script=document.createElement("script");script.async=true;script.src=PAYPAL_ENV==="live"?"https://www.paypal.com/web-sdk/v6/core":"https://www.sandbox.paypal.com/web-sdk/v6/core";script.onload=resolve;script.onerror=()=>reject(new Error("No se pudo cargar PayPal SDK v6."));document.head.appendChild(script);});
- sdk=await window.paypal.createInstance({clientId:PAYPAL_CLIENT_ID,components:["paypal-subscriptions"],pageType:"checkout",locale:"es-ES"});
- const eligibility=await sdk.findEligibleMethods({paymentFlow:"RECURRING_PAYMENT",currencyCode:"EUR"});
- if(!eligibility.isEligible("paypal")){document.querySelectorAll(".paypal-box").forEach(el=>el.textContent="Las suscripciones PayPal no están disponibles para esta cuenta o región.");return;}
- for(const [product,container] of [["business_profile","#paypal-business"],["ad_free","#paypal-adfree"]]){
-  const button=document.createElement("paypal-button");button.setAttribute("type","subscribe");button.setAttribute("aria-label","Suscribirme con PayPal");button.className="paypal-gold";document.querySelector(container).appendChild(button);
-  let orderMonths=selectedMonths;
-  const payment=sdk.createPayPalSubscriptionPaymentSession({onApprove:async data=>{try{await confirmSubscription(data.subscriptionId,product,orderMonths);}catch(e){status(e.message,"error");}},onCancel:()=>status("Has cancelado el proceso. No se ha creado una suscripción.","error"),onError:e=>status(e.message||"PayPal ha encontrado un problema.","error")});
-  button.addEventListener("click",async()=>{try{orderMonths=selectedMonths;await payment.start({presentationMode:"auto"},createSubscription(product,orderMonths));}catch(e){status(e.message||"No se pudo iniciar PayPal.","error");}});
- }
-}
-paint();refreshPlanStates().catch(console.warn);loadPayPal().catch(e=>{console.error(e);status(e.message,"error");});
-if("serviceWorker" in navigator)navigator.serviceWorker.register("./service-worker.js").catch(console.warn);
-</script>
-</body></html>
+<body style="overflow:auto;height:auto">
+  <header class="app-header">
+    <a class="brand" href="index.html">
+      <img class="brand-mark" src="icon.svg" alt="" width="32" height="32">
+      <span>Cerca de <em>Ti</em></span>
+    </a>
+    <a class="btn btn-outline" href="index.html">← Volver</a>
+  </header>
+  <main style="max-width:680px;margin:40px auto;padding:0 16px">
+    <section class="admin-row" style="background:var(--surface);padding:24px;gap:12px">
+      <span class="business-tag">100 % gratuito</span>
+      <h1 style="margin:0">Cerca de Ti es gratuito para todos los usuarios</h1>
+      <p class="message" style="margin:0">Actualmente no cobramos suscripciones ni cuotas a usuarios. Buscar negocios, usar el mapa, consultar al asistente de IA y registrar la ficha básica de tu comercio es totalmente gratis.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
+        <a class="action" href="index.html">Explorar negocios gratis</a>
+        <a class="action secondary" href="anunciate.html">Información para anunciantes locales</a>
+      </div>
+    </section>
+  </main>
+  <script type="module">
+    import { PAYMENTS_ENABLED } from './app-config.js';
+    // Módulo de pasarela mantenido desactivado para usuarios (PAYMENTS_ENABLED === false).
+    window.CERCA_PAYMENTS_ENABLED = PAYMENTS_ENABLED;
+  </script>
+</body>
+</html>

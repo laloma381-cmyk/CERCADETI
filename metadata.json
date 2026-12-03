@@ -1,0 +1,6 @@
+{
+  "name": "Cerca de Ti",
+  "description": "Cerca de Ti, para Ti: directorio local gratuito de comercios, servicios y lugares de tu zona en España.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
