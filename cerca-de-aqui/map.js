@@ -517,6 +517,8 @@ export function initMap() {
     zoomControl: false,
     scrollWheelZoom: true,
     preferCanvas: true,
+    minZoom: 1,
+    maxZoom: 19,
   }).setView([20, 0], 2);
   window.cercaMap = localMap;
 
