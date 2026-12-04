@@ -6,8 +6,9 @@ export const APP_VERSION = '2.1.0';
 export const TERMS_VERSION = '2026-12-03-v1';
 export const PRIVACY_VERSION = '2026-12-03-v1';
 
-export const DEFAULT_LOCALITY = 'Pilar de la Horadada';
-export const DEFAULT_CENTER = [37.8657, -0.7906];
+export const DEFAULT_LOCALITY = '';
+// Vista inicial neutral de España; la búsqueda empieza al elegir ciudad o GPS.
+export const DEFAULT_CENTER = [40.0, -3.7];
 export const DEFAULT_RADIUS_KM = 5;
 
 export const CATEGORIES = [
