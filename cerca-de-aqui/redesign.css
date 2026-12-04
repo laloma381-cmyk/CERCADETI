@@ -657,9 +657,20 @@ textarea:focus-visible {
 
 /* Ad Banners */
 .cerca-ad-slot {
-  padding: 0 20px 12px;
+  padding: 8px 20px 12px;
   flex-shrink: 0;
+  min-width: 0;
 }
+.cerca-ad-slot[hidden] { display: none !important; }
+.cerca-ad-slot ins.adsbygoogle {
+  display: block;
+  width: 100%;
+  min-height: 90px;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+}
+.cerca-ad-slot > .ad-badge { margin-bottom: 6px; }
 
 .ad-card-banner {
   display: flex;
@@ -1760,7 +1771,7 @@ body { min-width: 320px; width: 100%; }
   .app-header > div:last-child { right:9px; }
   .drawer-head { gap:8px; }
   .drawer-head .btn { padding-inline:10px !important; font-size:12px; }
-  .bottom-nav { grid-template-columns:repeat(5,minmax(0,1fr)); padding-left:2px; padding-right:2px; }
+  .bottom-nav { grid-template-columns:repeat(auto-fit,minmax(0,1fr)); padding-left:2px; padding-right:2px; }
   .bottom-tab { font-size:10px; }
   .business-actions { grid-template-columns:minmax(0,1fr); }
 }
