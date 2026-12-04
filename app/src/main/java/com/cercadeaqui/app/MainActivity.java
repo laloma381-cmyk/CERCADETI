@@ -232,7 +232,7 @@ public class MainActivity extends Activity {
         String html = "<!doctype html><html lang='es'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>" +
             "<body style='margin:0;background:#11110f;color:#f7f1df;font:16px sans-serif;display:grid;place-items:center;min-height:100vh;text-align:center;padding:24px;box-sizing:border-box'>" +
             "<main><h2 style='color:#d5ad55'>Cerca de Ti</h2><p>No se ha podido conectar ahora. Comprueba tu conexión a Internet.</p>" +
-            "<button onclick='location.href="" + HOME + ""' style='padding:14px 22px;border:0;border-radius:12px;background:#d5ad55;color:#11110f;font-weight:700'>Volver a intentar</button></main></body></html>";
+            "<button onclick='location.href=\"" + HOME + "\"' style='padding:14px 22px;border:0;border-radius:12px;background:#d5ad55;color:#11110f;font-weight:700'>Volver a intentar</button></main></body></html>";
         webView.loadDataWithBaseURL(HOME, html, "text/html", "UTF-8", null);
     }
 
