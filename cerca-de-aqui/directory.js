@@ -112,6 +112,10 @@ function isFeaturedListing(x) {
   return x?.created_by_admin === true || x?.plan === 'admin';
 }
 
+function localityKey(value) {
+  return norm(String(value || '').split(',')[0]);
+}
+
 function trackEvent() {
   // No se recopilan eventos de analítica en la versión actual.
 }
@@ -174,7 +178,7 @@ function renderFeatured() {
   const available = listings.filter(isActiveDate);
   const curated = available.filter(isFeaturedListing);
   const localMatches = activeLocality && activeLocality !== 'Mi ubicación'
-    ? curated.filter((x) => norm(x.locality) === norm(activeLocality))
+    ? curated.filter((x) => localityKey(x.locality) === localityKey(activeLocality))
     : [];
   const source = localMatches.length ? localMatches : curated;
   const ordered = [...source].sort((a, b) => {
@@ -247,8 +251,8 @@ function refreshFiltered() {
       if (nearMeOnly && userPos && activeRadiusKm > 0) {
         if (row.x._d != null && row.x._d > activeRadiusKm) return false;
         if (row.x._d == null) {
-          const selectedTown = norm(String(activeLocality || '').split(',')[0]);
-          const listingTown = norm(String(row.x.locality || '').split(',')[0]);
+          const selectedTown = localityKey(activeLocality);
+          const listingTown = localityKey(row.x.locality);
           if (!selectedTown || selectedTown === 'mi ubicacion' || listingTown !== selectedTown) return false;
         }
       }
