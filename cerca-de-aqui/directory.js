@@ -370,7 +370,7 @@ window.openBusinessDetail = (id) => {
 
   $('detailTitle').textContent = item.title;
   $('detailBody').innerHTML = `
-    ${item.photo_url ? `<img data-photo-fallback data-fallback-class="detail-photo-fallback" data-fallback-icon="${esc(iconFor(item.category))}" src="${esc(item.photo_url)}" alt="Foto de ${esc(item.title)}" class="detail-photo" loading="lazy" decoding="async">` : ''}
+    ${(Array.isArray(item.photo_urls) && item.photo_urls.length ? item.photo_urls : (item.photo_url ? [item.photo_url] : [])).slice(0, 3).length ? `<div class="detail-photo-gallery" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin-bottom:14px">${(Array.isArray(item.photo_urls) && item.photo_urls.length ? item.photo_urls : (item.photo_url ? [item.photo_url] : [])).slice(0, 3).map((url, index) => `<img data-photo-fallback data-fallback-class="detail-photo-fallback" data-fallback-icon="${esc(iconFor(item.category))}" src="${esc(url)}" alt="Foto ${index + 1} de ${esc(item.title)}" style="width:100%;height:116px;object-fit:cover;border-radius:12px" loading="lazy" decoding="async">`).join('')}</div>` : ''}
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       <span class="business-tag">${esc(item.category)}</span>
       ${isSponsored(item) ? '<span class="ad-badge">★ Negocio destacado</span>' : '<span class="ad-badge" style="background:var(--primary-soft);color:var(--primary-dark)">✓ Ficha verificada</span>'}
@@ -743,9 +743,25 @@ function wireFreeBusinessForm() {
       preview.textContent = 'Puedes seleccionar un máximo de 3 imágenes.';
       return;
     }
-    preview.textContent = files.length
-      ? files.map((file) => file.name).join(' · ')
-      : 'No has seleccionado imágenes.';
+    preview.replaceChildren();
+    if (!files.length) {
+      preview.textContent = 'No has seleccionado imágenes.';
+      return;
+    }
+    for (const file of files) {
+      const tile = document.createElement('div');
+      tile.style.cssText = 'display:inline-flex;flex-direction:column;gap:4px;width:92px;margin:4px;vertical-align:top';
+      const image = document.createElement('img');
+      image.src = URL.createObjectURL(file);
+      image.alt = file.name;
+      image.style.cssText = 'width:92px;height:76px;object-fit:cover;border-radius:10px;border:1px solid var(--border)';
+      image.onload = () => URL.revokeObjectURL(image.src);
+      const caption = document.createElement('small');
+      caption.textContent = file.name;
+      caption.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:92px';
+      tile.append(image, caption);
+      preview.append(tile);
+    }
   });
 
   $('adForm')?.addEventListener('submit', async (e) => {
