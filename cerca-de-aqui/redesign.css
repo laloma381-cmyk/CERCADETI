@@ -2054,3 +2054,5 @@ html,body{background:#11110f;color:#f7f1df}
   .drawer-footer{display:none!important}
   .cookie-banner{z-index:1600!important;bottom:calc(70px + env(safe-area-inset-bottom))!important}
 }
+
+@media(max-width:767px){.panel{z-index:1500!important}.panel-card{position:relative;z-index:1501!important}}
