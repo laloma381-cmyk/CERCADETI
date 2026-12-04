@@ -1,76 +1,90 @@
-const CACHE = 'cerca-de-ti-v4';
-const SHELL = [
-  '/',
-  '/index.html',
-  '/anunciate.html',
-  '/privacidad.html',
-  '/terminos.html',
-  '/cookies.html',
-  '/aviso-legal.html',
-  '/publicidad.html',
-  '/geolocalizacion.html',
-  '/manifest.webmanifest',
-  '/icon.svg',
-  '/apple-touch-icon.png',
-  '/pwa-192x192.png',
-  '/pwa-512x512.png',
-  '/redesign.css',
-  '/app-config.js',
-  '/legal-config.js',
-  '/supabase-client.js',
-  '/search-utils.js',
-  '/map.js',
-  '/ads-config.js',
-  '/ads.js',
-  '/cookies-banner.js',
-  '/ai-assistant.js',
-  '/pwa.js',
-  '/directory.js',
-  '/admin.js',
+const VERSION = '20261204-1';
+const CACHE = `cerca-de-ti-shell-${VERSION}`;
+const TILE_CACHE = 'cerca-de-ti-tiles-v1';
+const APP_SCOPE = self.registration.scope;
+const APP_INDEX = new URL('./index.html', APP_SCOPE).href;
+const SHELL_PATHS = [
+  './',
+  './index.html',
+  './anunciate.html',
+  './privacidad.html',
+  './terminos.html',
+  './cookies.html',
+  './aviso-legal.html',
+  './publicidad.html',
+  './geolocalizacion.html',
+  './manifest.webmanifest',
+  './icon.svg',
+  './apple-touch-icon.png',
+  './pwa-192x192.png',
+  './pwa-512x512.png',
+  './pwa-maskable-512x512.png',
+  './redesign.css',
+  './app-config.js',
+  './legal-config.js',
+  './supabase-client.js',
+  './search-utils.js',
+  './map.js',
+  './ads-config.js',
+  './ads.js',
+  './cookies-banner.js',
+  './ai-assistant.js',
+  './pwa.js',
+  './directory.js',
+  './admin.js'
 ];
+const SHELL_URLS = SHELL_PATHS.map((path) => new URL(path, APP_SCOPE).href);
 
-self.addEventListener('install', (e) => {
-  e.waitUntil(
-    caches
-      .open(CACHE)
-      .then((c) => c.addAll(SHELL))
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE)
+      .then(async (cache) => {
+        const results = await Promise.allSettled(SHELL_URLS.map((url) => cache.add(url)));
+        const failed = results.filter((result) => result.status === 'rejected');
+        if (failed.length) {
+          console.warn('Algunos recursos no pudieron guardarse para uso sin conexión:', failed.length);
+        }
+      })
       .then(() => self.skipWaiting())
   );
 });
 
-self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
-      )
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(
+        keys
+          .filter((key) => key.startsWith('cerca-de-ti-shell-') && key !== CACHE)
+          .map((key) => caches.delete(key))
+      ))
       .then(() => self.clients.claim())
   );
 });
 
-self.addEventListener('fetch', (e) => {
-  const req = e.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
+self.addEventListener('fetch', (event) => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
 
-  // Never intercept API calls or download zips
-  if (url.origin === self.location.origin && (url.pathname.startsWith('/api/') || url.pathname.startsWith('/download/'))) {
-    return;
-  }
+  const url = new URL(request.url);
+  const apiPath = new URL('./api/', APP_SCOPE).pathname;
+  const downloadPath = new URL('./download/', APP_SCOPE).pathname;
 
-  // Cache recent map tiles gently (CARTO Voyager) for offline fallback
-  if (url.hostname.includes('basemaps.cartocdn.com')) {
-    e.respondWith(
-      caches.open('cerca-tiles-v1').then(async (cache) => {
-        const cached = await cache.match(req);
-        const network = fetch(req)
-          .then((res) => {
-            if (res.ok) cache.put(req, res.clone());
-            return res;
-          })
-          .catch(() => cached);
-        return cached || network;
+  // API requests and downloads must always reach their real server.
+  if (url.origin === self.location.origin &&
+      (url.pathname.startsWith(apiPath) || url.pathname.startsWith(downloadPath))) return;
+
+  // Map tiles: return a cached tile immediately and refresh it in the background.
+  if (url.hostname.includes('basemaps.cartocdn.com') ||
+      url.hostname === 'tile.openstreetmap.org' ||
+      url.hostname.endsWith('.tile.openstreetmap.org')) {
+    event.respondWith(
+      caches.open(TILE_CACHE).then(async (cache) => {
+        const cached = await cache.match(request);
+        const refresh = fetch(request).then((response) => {
+          if (response.ok) cache.put(request, response.clone());
+          return response;
+        }).catch(() => cached);
+        return cached || refresh;
       })
     );
     return;
@@ -78,30 +92,29 @@ self.addEventListener('fetch', (e) => {
 
   if (url.origin !== self.location.origin) return;
 
-  if (req.mode === 'navigate') {
-    e.respondWith(
-      fetch(new Request(req, { cache: 'no-store' }))
-        .then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy));
-          }
-          return res;
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(new Request(request, { cache: 'no-store' }))
+        .then((response) => {
+          if (response.ok) caches.open(CACHE).then((cache) => cache.put(request, response.clone()));
+          return response;
         })
-        .catch(() => caches.match(req).then((c) => c || caches.match('/index.html')))
+        .catch(async () => (await caches.match(request)) ||
+          (await caches.match(APP_INDEX)) ||
+          new Response('Estás sin conexión. Vuelve a intentarlo cuando recuperes Internet.', {
+            status: 503,
+            headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+          }))
     );
     return;
   }
 
-  e.respondWith(
-    fetch(new Request(req, { cache: 'no-store' }))
-      .then((res) => {
-        if (res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy));
-        }
-        return res;
+  event.respondWith(
+    fetch(new Request(request, { cache: 'no-store' }))
+      .then((response) => {
+        if (response.ok) caches.open(CACHE).then((cache) => cache.put(request, response.clone()));
+        return response;
       })
-      .catch(() => caches.match(req))
+      .catch(async () => (await caches.match(request)) || Response.error())
   );
 });
