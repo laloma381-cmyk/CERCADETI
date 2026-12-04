@@ -68,7 +68,7 @@ export function initPWA() {
   // Service worker registration & update notice
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker
-      .register('./service-worker.js?v=20261204-4', { scope: './', updateViaCache: 'none' })
+      .register('./service-worker.js?v=20261204-5', { scope: './', updateViaCache: 'none' })
       .then((reg) => {
         // Check for a newer shell whenever the app starts; the worker itself is scope-relative.
         reg.update().catch(() => {});
