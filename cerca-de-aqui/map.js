@@ -29,6 +29,7 @@ let mapCenter = [...DEFAULT_CENTER];
 let activePlace = '';
 let activeRadiusKm = DEFAULT_RADIUS_KM;
 let activeMapFilter = 'Todos';
+let activeMapSearch = '';
 let currentOwnListings = [];
 let currentOsmPois = [];
 let osmAbort = null;
@@ -208,8 +209,11 @@ function renderOwnMarkers() {
 function renderOsmMarkers() {
   if (!localMap || !osmCluster) return;
   osmCluster.clearLayers();
+  const terms = activeMapSearch.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/\s+/).filter(Boolean);
   for (const poi of currentOsmPois) {
     if (!matchesMapFilter(poi.group)) continue;
+    const haystack = `${poi.name} ${poi.label} ${poi.address} ${poi.city}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    if (terms.length && !terms.every((term) => haystack.includes(term))) continue;
     const marker = window.L.marker([poi.lat, poi.lon], {
       icon: window.L.divIcon({
         className: 'osm-place-marker',
@@ -228,8 +232,13 @@ export function setOwnMapListings(rows) {
   renderOwnMarkers();
 }
 
+export function setMapSearchQuery(query = '') {
+  activeMapSearch = String(query || '').trim();
+  renderOsmMarkers();
+}
+
 export async function loadOsmPlaces(force = false) {
-  if (!localMap || !activePlace || localMap.getZoom() < 13) return;
+  if (!localMap || !activePlace || localMap.getZoom() < 12) return;
   const b = localMap.getBounds();
   const south = b.getSouth();
   const west = b.getWest();
@@ -250,6 +259,7 @@ export async function loadOsmPlaces(force = false) {
 
   if (osmAbort) osmAbort.abort();
   osmAbort = new AbortController();
+  setMapStatus('Buscando comercios y puntos de interés de OpenStreetMap…');
 
   try {
     const bbox = `${south},${west},${north},${east}`;
@@ -290,7 +300,8 @@ export async function loadOsmPlaces(force = false) {
     setMapStatus(elements.length ? '' : 'No hay puntos de interés en esta zona. Prueba a acercar el mapa.');
   } catch (err) {
     if (err.name !== 'AbortError') {
-      setMapStatus('No se han podido cargar los puntos del mapa. Puedes seguir consultando las fichas y volver a intentarlo.');
+      const reason = err?.message || 'servicio cartográfico no disponible';
+      setMapStatus(`OpenStreetMap no respondió (${reason}). Los negocios de Cerca de Ti siguen disponibles; pulsa «Buscar en esta zona» para reintentar.`);
     }
   }
 }
@@ -298,8 +309,8 @@ export async function loadOsmPlaces(force = false) {
 function parseOsmElements(elements) {
   const out = [];
   for (const el of elements) {
-    const lat = el.lat ?? el.center?.lat;
-    const lon = el.lon ?? el.center?.lon;
+    const lat = Number(el.lat ?? el.center?.lat);
+    const lon = Number(el.lon ?? el.center?.lon);
     const tags = el.tags || {};
     const name = tags.name;
     if (!name || !Number.isFinite(lat) || !Number.isFinite(lon)) continue;
@@ -354,6 +365,27 @@ export async function geocodeLocality(queryText) {
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) throw new Error('La ubicación recibida no es válida.');
   try { localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), lat, lon })); } catch { /* ignore */ }
   return [lat, lon];
+}
+
+export async function reverseGeocode(lat, lon) {
+  const latitude = Number(lat), longitude = Number(lon);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) throw new Error('Las coordenadas recibidas no son válidas.');
+  const cacheKey = GEOCODE_CACHE_PREFIX + 'reverse_' + latitude.toFixed(3) + '_' + longitude.toFixed(3);
+  try {
+    const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+    if (cached?.label && Date.now() - cached.ts < 7 * 24 * 60 * 60_000) return cached.label;
+  } catch { /* cache unavailable */ }
+  const url = new URL('https://nominatim.openstreetmap.org/reverse');
+  url.search = new URLSearchParams({ format:'jsonv2', addressdetails:'1', zoom:'10', lat:String(latitude), lon:String(longitude) }).toString();
+  const response = await fetch(url, { mode:'cors', headers:{ 'Accept-Language':'es' } });
+  if (!response.ok) throw new Error('No se pudo convertir la ubicación en municipio y provincia.');
+  const result = await response.json(), address = result?.address || {};
+  const municipality = address.city || address.town || address.village || address.municipality || address.county || address.city_district || '';
+  const province = address.state || address.province || address.region || '';
+  const label = [municipality, province].filter(Boolean).join(', ') || result?.name || '';
+  if (!label) throw new Error('OpenStreetMap no ha devuelto el municipio de esta ubicación.');
+  try { localStorage.setItem(cacheKey, JSON.stringify({ ts:Date.now(), label })); } catch { /* ignore */ }
+  return label;
 }
 
 export async function centerMapOnPlace(placeName, radiusKm = activeRadiusKm) {
