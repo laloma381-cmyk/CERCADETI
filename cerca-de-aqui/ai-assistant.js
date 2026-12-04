@@ -1,4 +1,4 @@
-import { AI_ASSISTANT_ENABLED } from './app-config.js';
+import { AI_ASSISTANT_ENABLED, AI_ASSISTANT_ENDPOINT } from './app-config.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -59,7 +59,11 @@ async function sendMessage(rawPrompt) {
     const locality = window.cercaGetActiveLocality?.() || 'Pilar de la Horadada';
     const category = window.cercaGetActiveCategory?.() || 'Todos';
 
-    const res = await fetch('/api/ai-assistant', {
+    if (!AI_ASSISTANT_ENABLED || !AI_ASSISTANT_ENDPOINT) {
+      throw new Error('El asistente de IA está temporalmente desactivado en el directorio estático.');
+    }
+
+    const res = await fetch(AI_ASSISTANT_ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
