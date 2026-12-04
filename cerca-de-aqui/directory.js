@@ -73,7 +73,7 @@ let isAdmin = false;
 let listings = [];
 let filtered = [];
 let activeCategory = 'Todos';
-let activeTab = 'explore'; // explore | featured
+let activeTab = 'explore';
 let openNowOnly = false;
 let nearMeOnly = false;
 let userPos = null;
@@ -96,10 +96,6 @@ function iconFor(cat) {
   if (/hogar|repar|fontan/.test(c)) return '🛠️';
   if (/motor|taller|gasolin/.test(c)) return '🚗';
   return '🧑‍💼';
-}
-
-function isSponsored() {
-  return false;
 }
 
 function isActiveDate(x) {
@@ -198,7 +194,7 @@ function refreshFiltered() {
   } else {
     rows.sort(
       (a, b) =>
-        Number(isSponsored(b.x)) - Number(isSponsored(a.x)) || b.score - a.score
+        b.score - a.score
     );
   }
 
@@ -242,7 +238,6 @@ function renderListings() {
     const htmlCards = slice.map((x) => {
       const phoneDigits = String(x.contact_phone || '').replace(/[^0-9]/g, '');
       const telHref = String(x.contact_phone || '').trim();
-      const sponsored = isSponsored(x);
       const openState = isOpenNow(x.opening_hours, now);
       const statusBadge =
         openState === true
@@ -254,11 +249,9 @@ function renderListings() {
       const photo = x.photo_url
         ? `<img class="business-photo" data-photo-fallback data-fallback-icon="${esc(iconFor(x.category))}" src="${esc(x.photo_url)}" alt="Foto de ${esc(x.title)}" loading="lazy" decoding="async">`
         : `<div class="business-photo business-fallback" aria-hidden="true">${iconFor(x.category)}</div>`;
-      const ribbon = sponsored
-        ? `<span class="business-ribbon sponsored">★ Destacado</span>`
-        : `<span class="business-ribbon">${esc(x.category || 'Negocio local')}</span>`;
+      const ribbon = `<span class="business-ribbon">${esc(x.category || 'Negocio local')}</span>`;
 
-      return `<article class="business-card${sponsored ? ' is-featured' : ''}">
+      return `<article class="business-card">
         <div class="business-photo-wrap">${photo}${ribbon}</div>
         <div class="business-card-content">
           <div class="business-card-top">
@@ -294,7 +287,7 @@ export async function loadListings() {
     const { data, error } = await supabase
       .from('cerca_listings')
       .select(
-        'id,title,category,locality,address,description,contact_phone,plan,starts_at,expires_at,latitude,longitude,photo_url,photo_urls,opening_hours,is_featured,created_by_admin'
+        'id,title,category,locality,address,description,contact_phone,plan,starts_at,expires_at,latitude,longitude,photo_url,photo_urls,opening_hours,created_by_admin'
       )
       .order('created_at', { ascending: false })
       .order('starts_at', { ascending: false })
@@ -343,7 +336,7 @@ window.openBusinessDetail = (id) => {
     ${(Array.isArray(item.photo_urls) && item.photo_urls.length ? item.photo_urls : (item.photo_url ? [item.photo_url] : [])).slice(0, 3).length ? `<div class="detail-photo-gallery" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin-bottom:14px">${(Array.isArray(item.photo_urls) && item.photo_urls.length ? item.photo_urls : (item.photo_url ? [item.photo_url] : [])).slice(0, 3).map((url, index) => `<img data-photo-fallback data-fallback-class="detail-photo-fallback" data-fallback-icon="${esc(iconFor(item.category))}" src="${esc(url)}" alt="Foto ${index + 1} de ${esc(item.title)}" style="width:100%;height:116px;object-fit:cover;border-radius:12px" loading="lazy" decoding="async">`).join('')}</div>` : ''}
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       <span class="business-tag">${esc(item.category)}</span>
-      ${isSponsored(item) ? '<span class="ad-badge">★ Negocio destacado</span>' : '<span class="ad-badge" style="background:var(--primary-soft);color:var(--primary-dark)">✓ Ficha verificada</span>'}
+      <span class="ad-badge" style="background:var(--primary-soft);color:var(--primary-dark)">✓ Ficha verificada</span>
     </div>
     <p class="business-meta" style="font-size:14px;margin-bottom:8px">📍 ${esc([item.address, item.locality].filter(Boolean).join(', '))}</p>
     ${item.opening_hours ? `<p class="business-meta" style="font-size:14px;margin-bottom:8px">🕒 ${esc(item.opening_hours)}</p>` : ''}
@@ -1065,26 +1058,15 @@ function wireNavigationAndFilters() {
     refreshFiltered();
   });
 
-  $('btnFeaturedFilter')?.addEventListener('click', () => {
-    activeTab = activeTab === 'featured' ? 'explore' : 'featured';
-    updateTabStates();
-    page = 0;
-    refreshFiltered();
-  });
-
-  // Explore / Featured tabs
+  // Main navigation tabs
   const updateTabStates = () => {
     document.querySelectorAll('[data-nav-tab]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.navTab === activeTab);
     });
-    $('btnFeaturedFilter')?.setAttribute('aria-pressed', String(activeTab === 'featured'));
     if ($('listingTitle')) {
-      $('listingTitle').textContent =
-        activeTab === 'featured'
-          ? 'Negocios cerca de ti'
-          : activeCategory === 'Todos'
-            ? 'Negocios cerca de ti'
-            : `${activeCategory} cerca de ti`;
+      $('listingTitle').textContent = activeCategory === 'Todos'
+        ? 'Negocios cerca de ti'
+        : `${activeCategory} cerca de ti`;
     }
   };
 
