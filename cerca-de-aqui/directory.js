@@ -284,7 +284,13 @@ function renderListings() {
   mountAdBanner('#adFooter', 'footer');
 
   if (!slice.length) {
-    cards.innerHTML = `<div class="empty">
+    if (!activeLocality) {
+      cards.innerHTML = `<div class="empty">
+        <b>Elige una localidad para explorar el directorio</b>
+        <span>Mientras tanto, puedes descubrir los negocios destacados que aparecen arriba. Selecciona «Elegir ciudad» para consultar todos los negocios de tu zona.</span>
+      </div>`;
+    } else {
+      cards.innerHTML = `<div class="empty">
       <b>No hemos encontrado fichas con ese filtro</b>
       <span>Prueba con otra palabra, desactiva algún filtro o explora directamente estas categorías populares:</span>
       <div class="empty-shortcuts">
@@ -295,6 +301,7 @@ function renderListings() {
       </div>
       <button type="button" class="action" data-open-register>＋ Registrar mi negocio gratis</button>
     </div>`;
+    }
   } else {
     const htmlCards = slice.map((x) => {
       const phoneDigits = String(x.contact_phone || '').replace(/[^0-9]/g, '');
