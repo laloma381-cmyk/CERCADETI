@@ -163,14 +163,12 @@ function refreshFiltered() {
   const queryText = $('q')?.value || '';
   const parsed = parseSearch(queryText);
   const now = new Date();
-  const featuredOnly = activeTab === 'featured';
 
   let rows = listings
     .map((x) => ({ x, score: scoreListing(x, parsed) }))
     .filter((row) => {
       if (row.score <= 0) return false;
       if (!catMatch(row.x, activeCategory)) return false;
-      if (featuredOnly && !isSponsored(row.x)) return false;
       if (openNowOnly && isOpenNow(row.x.opening_hours, now) !== true) return false;
       if (
         nearMeOnly &&
@@ -287,7 +285,7 @@ export async function loadListings() {
       .select(
         'id,title,category,locality,address,description,contact_phone,plan,starts_at,expires_at,latitude,longitude,photo_url,photo_urls,opening_hours,is_featured,created_by_admin'
       )
-      .order('is_featured', { ascending: false })
+      .order('created_at', { ascending: false })
       .order('starts_at', { ascending: false })
       .range(0, 499);
 
@@ -1033,7 +1031,7 @@ function wireNavigationAndFilters() {
     if ($('listingTitle')) {
       $('listingTitle').textContent =
         activeTab === 'featured'
-          ? 'Negocios destacados'
+          ? 'Negocios cerca de ti'
           : activeCategory === 'Todos'
             ? 'Negocios cerca de ti'
             : `${activeCategory} cerca de ti`;
