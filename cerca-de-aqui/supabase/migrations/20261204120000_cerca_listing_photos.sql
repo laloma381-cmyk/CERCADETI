@@ -1,4 +1,5 @@
 -- Permitir hasta tres fotografías por ficha enviada por su propietario.
+-- La función conserva la política RLS vigente y no depende de tablas auxiliares de moderación.
 alter table public.cerca_listings
   add column if not exists photo_urls text[] not null default '{}';
 
@@ -28,7 +29,6 @@ declare
   v_title text;
   v_desc text;
   v_source text;
-  v_email text;
   v_photo_urls text[];
 begin
   if auth.uid() is null then raise exception 'authentication_required'; end if;
@@ -70,10 +70,6 @@ begin
     v_lat, v_lon, nullif(btrim(coalesce(p_listing->>'osm_id','')),''), v_source,
     coalesce(nullif(p_listing->>'photo_url',''), v_photo_urls[1]), v_photo_urls
   ) returning id into v_id;
-
-  select email into v_email from auth.users where id = auth.uid();
-  insert into public.cerca_moderation_history(listing_id, listing_title, action, actor_id, actor_email)
-  values (v_id, v_title, 'created', auth.uid(), coalesce(v_email,''));
 
   return v_id;
 end;
