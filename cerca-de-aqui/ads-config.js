@@ -1,12 +1,10 @@
-import { ADSENSE_ENABLED, DIRECT_CAMPAIGNS_ENABLED } from './app-config.js';
-
 export const ADS_CONFIG = {
-  enabled: DIRECT_CAMPAIGNS_ENABLED,
-  adsenseEnabled: ADSENSE_ENABLED,
-  every: 5,
-  fallbackText: '¿Tienes un negocio local? Destaca en Cerca de Ti',
-  plansUrl: 'anunciate.html',
+  // Sin identificadores reales ni CMP certificada, AdSense permanece completamente apagado.
+  adsenseEnabled: false,
   adsenseClient: '',
-  adsenseSlot: '',
-  ads: [],
+  slots: {
+    top: '',
+    footer: '',
+  },
+  requireTcf: true,
 };

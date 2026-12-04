@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Aviso legal · Cerca de Ti, para Ti</title>
-  <meta name="theme-color" content="#0E7C86">
+  <meta name="robots" content="index,follow">
+  <title>Aviso legal · Cerca de Ti</title>
+  <meta name="theme-color" content="#11110f">
   <link rel="stylesheet" href="redesign.css">
 </head>
 <body style="overflow:auto;height:auto">
@@ -12,27 +13,39 @@
     <a class="brand" href="index.html"><span>Cerca de <em>Ti</em></span></a>
     <a class="btn btn-outline" href="index.html">← Volver</a>
   </header>
-  <main style="max-width:800px;margin:28px auto;padding:0 16px 60px">
+  <main style="max-width:820px;margin:28px auto;padding:0 16px 60px">
     <article class="admin-row" style="background:var(--surface);padding:24px;gap:12px">
       <h1 style="margin:0">Aviso legal</h1>
-      <p>En cumplimiento de la Ley 34/2002 (LSSI-CE), se informa de los datos identificativos del servicio <strong>Cerca de Ti, para Ti</strong>:</p>
+      <p class="result-count" id="legalUpdated"></p>
+      <p>Este sitio ofrece un directorio gratuito de comercios y servicios locales. Los datos identificativos que exige la normativa de servicios de la sociedad de la información deben completarse con los datos reales del titular antes de considerar finalizada la publicación legal.</p>
+      <h2>Datos del titular</h2>
       <ul>
-        <li><strong>Titular:</strong> <span id="legalOwner"></span></li>
-        <li><strong>Ubicación:</strong> <span id="legalCity"></span></li>
+        <li><strong>Titular o razón social:</strong> <span id="legalOwner"></span></li>
+        <li><strong>NIF/CIF:</strong> <span id="legalTaxId"></span></li>
+        <li><strong>Domicilio:</strong> <span id="legalAddress"></span></li>
         <li><strong>Correo de contacto:</strong> <a id="legalEmail" href="#"></a></li>
-        <li><strong>Teléfono de contacto:</strong> <span id="legalPhone"></span></li>
+        <li><strong>Dirección web:</strong> <a id="legalDomain" href="#"></a></li>
       </ul>
-      <p>El acceso y navegación por el directorio es libre y gratuito.</p>
+      <p><strong>Estado:</strong> la identificación completa del titular está pendiente de que el propietario facilite y confirme nombre/razón social, NIF/CIF y domicilio. No se han inventado esos datos.</p>
+      <h2>Condiciones del servicio</h2>
+      <p>La navegación, las búsquedas, el mapa y las fichas del directorio son gratuitos. La información de negocios puede ser aportada por sus titulares y se somete a moderación. Los datos cartográficos de OpenStreetMap pueden contener errores o estar desactualizados.</p>
+      <h2>Contacto</h2>
+      <p>Para consultas sobre el sitio: <a href="mailto:cercadetiapp2026@gmail.com">cercadetiapp2026@gmail.com</a>.</p>
     </article>
   </main>
   <script type="module">
     import { LEGAL_CONFIG } from './legal-config.js';
-    document.getElementById('legalOwner').textContent = LEGAL_CONFIG.ownerName;
-    document.getElementById('legalCity').textContent = LEGAL_CONFIG.locality;
-    document.getElementById('legalPhone').textContent = LEGAL_CONFIG.contactPhone;
-    const mail = document.getElementById('legalEmail');
-    mail.href = 'mailto:' + LEGAL_CONFIG.contactEmail;
-    mail.textContent = LEGAL_CONFIG.contactEmail;
+    const text = (id, value) => { document.getElementById(id).textContent = value || 'Pendiente de completar por el titular'; };
+    document.getElementById('legalUpdated').textContent = 'Versión ' + LEGAL_CONFIG.legalVersion + ' · ' + LEGAL_CONFIG.lastUpdatedLabel;
+    text('legalOwner', LEGAL_CONFIG.ownerName);
+    text('legalTaxId', LEGAL_CONFIG.taxId);
+    text('legalAddress', LEGAL_CONFIG.legalAddress);
+    const email = document.getElementById('legalEmail');
+    email.href = 'mailto:' + LEGAL_CONFIG.contactEmail;
+    email.textContent = LEGAL_CONFIG.contactEmail;
+    const domain = document.getElementById('legalDomain');
+    domain.href = LEGAL_CONFIG.domain;
+    domain.textContent = LEGAL_CONFIG.domain;
   </script>
 </body>
 </html>

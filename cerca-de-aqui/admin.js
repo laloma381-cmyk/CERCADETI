@@ -1,4 +1,5 @@
 import { supabase } from './supabase-client.js';
+import { geocodeLocality } from './map.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (v) =>
@@ -14,7 +15,6 @@ let isAdmin = false;
 let isOwner = false;
 let currentUser = null;
 let editListingId = null;
-let editCampaignId = null;
 let listingFilterSource = 'all';
 
 function downloadBlob(filename, content, mime) {
@@ -38,12 +38,8 @@ function toCSV(rows) {
 }
 
 async function geocodeAddress(address, locality) {
-  const q = `${address}, ${locality}`;
-  const r = await fetch('/api/geocode?q=' + encodeURIComponent(q));
-  if (!r.ok) return null;
-  const data = await r.json();
-  const first = data?.results?.[0];
-  return first ? { latitude: first.lat, longitude: first.lon } : null;
+  const [latitude, longitude] = await geocodeLocality(`${address}, ${locality}`);
+  return Number.isFinite(latitude) && Number.isFinite(longitude) ? { latitude, longitude } : null;
 }
 
 async function uploadPhoto(file) {
@@ -66,28 +62,16 @@ export async function loadAdminStats() {
   const host = $('adminStats');
   if (!host) return;
   try {
-    const [{ data: base }, { data: analytics }] = await Promise.all([
-      supabase.rpc('cerca_admin_dashboard_stats'),
-      supabase.rpc('cerca_admin_analytics_summary'),
-    ]);
-    const s = base || {};
-    const a = analytics || {};
-    host.innerHTML = `
-      <div class="admin-stat"><b>${Number(s.active_listings || 0)}</b><span>Negocios activos</span></div>
-      <div class="admin-stat"><b>${Number(s.pending_listings || 0)}</b><span>Pendientes revisión</span></div>
-      <div class="admin-stat"><b>${Number(s.registered_users || 0)}</b><span>Usuarios totales</span></div>
-      <div class="admin-stat"><b>${Number(a.page_views || 0)}</b><span>Visitas registradas</span></div>
-      <div class="admin-stat"><b>${Number(a.searches || 0)}</b><span>Búsquedas</span></div>
-      <div class="admin-stat"><b>${Number(a.call_clicks || 0) + Number(a.whatsapp_clicks || 0)}</b><span>Clics Llamar / WA</span></div>
-    `;
-  } catch {
-    const { data: base } = await supabase.rpc('cerca_admin_dashboard_stats');
+    const { data: base, error } = await supabase.rpc('cerca_admin_dashboard_stats');
+    if (error) throw error;
     const s = base || {};
     host.innerHTML = `
       <div class="admin-stat"><b>${Number(s.active_listings || 0)}</b><span>Negocios activos</span></div>
       <div class="admin-stat"><b>${Number(s.pending_listings || 0)}</b><span>Pendientes revisión</span></div>
       <div class="admin-stat"><b>${Number(s.registered_users || 0)}</b><span>Usuarios totales</span></div>
     `;
+  } catch (error) {
+    host.textContent = 'No se pudieron cargar las métricas del directorio.';
   }
 }
 
@@ -100,7 +84,7 @@ async function loadAdminListings() {
   let query = supabase
     .from('cerca_listings')
     .select(
-      'id,title,category,locality,address,publication_status,payment_status,is_featured,created_by_admin,source,osm_id,rejection_reason,created_at'
+      'id,title,category,locality,address,publication_status,created_by_admin,source,osm_id,rejection_reason,created_at'
     )
     .order('created_at', { ascending: false })
     .limit(120);
@@ -142,12 +126,11 @@ async function loadAdminListings() {
           <span class="ad-badge" style="background:var(--primary-soft);color:var(--primary-dark)">${sourceLabel}</span>
         </div>
         <span class="business-meta">${esc(x.locality)} · ${esc(x.category)}${x.address ? ' · ' + esc(x.address) : ''}</span>
-        <span class="business-meta">Estado: <b>${esc(x.publication_status)}</b>${x.is_featured ? ' · ★ Destacado' : ''}</span>
+        <span class="business-meta">Estado: <b>${esc(x.publication_status)}</b></span>
         ${x.rejection_reason ? `<span class="field-error">Motivo rechazo: ${esc(x.rejection_reason)}</span>` : ''}
         <div class="admin-actions">
           ${pending ? `<button type="button" class="primary" data-adm-approve="${esc(x.id)}">Aprobar</button><button type="button" class="danger" data-adm-reject="${esc(x.id)}">Rechazar</button>` : ''}
           <button type="button" data-adm-edit="${esc(x.id)}">Editar</button>
-          <button type="button" data-adm-feat="${esc(x.id)}" data-val="${!x.is_featured}">${x.is_featured ? 'Quitar destacado' : '★ Destacar'}</button>
           <button type="button" data-adm-status="${esc(x.id)}" data-val="${active ? 'blocked' : 'published'}">${active ? 'Pausar' : 'Activar'}</button>
           <button type="button" class="danger" data-adm-del="${esc(x.id)}">Eliminar</button>
         </div>
@@ -180,56 +163,6 @@ async function loadModerationHistory() {
       .join('');
   } catch {
     box.innerHTML = '<p class="message">Aplica la migración SQL del Supergestor para activar el historial de moderación.</p>';
-  }
-}
-
-async function loadAdminCampaigns() {
-  const box = $('adminCampaignsList');
-  if (!box) return;
-  box.textContent = 'Cargando campañas y configuración…';
-
-  try {
-    const { data: settings } = await supabase
-      .from('cerca_app_settings')
-      .select('*')
-      .eq('id', 1)
-      .maybeSingle();
-
-    if (settings) {
-      if ($('cfgAdsenseEnabled')) $('cfgAdsenseEnabled').checked = Boolean(settings.adsense_enabled);
-      if ($('cfgCampaignsEnabled')) $('cfgCampaignsEnabled').checked = settings.campaigns_enabled !== false;
-      if ($('cfgAdsenseClient')) $('cfgAdsenseClient').value = settings.adsense_client || '';
-      if ($('cfgAdsenseSlot')) $('cfgAdsenseSlot').value = settings.adsense_slot || '';
-    }
-
-    const { data, error } = await supabase.rpc('cerca_admin_list_campaigns');
-    if (error) throw error;
-
-    if (!data?.length) {
-      box.innerHTML = '<p class="message">Aún no hay campañas publicitarias creadas.</p>';
-      return;
-    }
-
-    box.innerHTML = data
-      .map(
-        (c) => `<article class="admin-row">
-          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
-            <strong>${esc(c.advertiser)} — ${esc(c.title)}</strong>
-            <span class="ad-badge">${esc(c.status)}</span>
-          </div>
-          <span class="business-meta">Tipo: ${esc(c.campaign_type)} · Precio acordado: <b>${Number(c.agreed_price_eur || 0).toFixed(2)} €</b> (${esc(c.payment_method || 'bizum')})</span>
-          <span class="business-meta">Impresiones: <b>${Number(c.impressions || 0)}</b> · Clics: <b>${Number(c.clicks || 0)}</b></span>
-          <span class="business-meta">Vigencia: ${c.starts_at ? new Date(c.starts_at).toLocaleDateString('es-ES') : '—'} → ${c.expires_at ? new Date(c.expires_at).toLocaleDateString('es-ES') : '—'}</span>
-          <div class="admin-actions">
-            <button type="button" data-camp-edit="${esc(c.id)}">Editar</button>
-            <button type="button" data-camp-status="${esc(c.id)}" data-val="${c.status === 'active' ? 'paused' : 'active'}">${c.status === 'active' ? 'Pausar' : 'Activar'}</button>
-            <button type="button" class="danger" data-camp-status="${esc(c.id)}" data-val="finished">Finalizar</button>
-          </div>
-        </article>`
-      )
-      .join('');
-  } catch {
-    box.innerHTML = '<p class="message">Aplica la migración SQL del Supergestor para gestionar campañas y AdSense.</p>';
   }
 }
 
@@ -292,41 +225,37 @@ async function loadAdminUsersAndAdmins() {
 }
 
 async function loadAdminSettingsForm() {
-  try {
-    const { data } = await supabase
-      .from('cerca_app_settings')
-      .select('*')
-      .eq('id', 1)
-      .maybeSingle();
-    if (!data) return;
-    if ($('setDefaultLocality')) $('setDefaultLocality').value = data.default_locality || 'Pilar de la Horadada';
-    if ($('setDefaultRadius')) $('setDefaultRadius').value = data.default_radius_km || 5;
-    if ($('setHeroTitle')) $('setHeroTitle').value = data.hero_title || 'Negocios cerca de ti';
-    if ($('setLegalOwner')) $('setLegalOwner').value = data.legal_owner_name || '';
-    if ($('setLegalAddress')) $('setLegalAddress').value = data.legal_address || '';
-  } catch {
-    // ignore
-  }
+  const box = $('adminSettingsInfo');
+  if (box) box.textContent = 'Cada visitante elige su propia ciudad y radio. No existe una localidad predeterminada ni se guardan datos legales ficticios.';
 }
 
 async function loadDiagnostics() {
   const box = $('adminDiagnosticsBox');
   if (!box) return;
-  box.textContent = 'Ejecutando comprobaciones en vivo…';
+  box.textContent = 'Comprobando servicios reales…';
   try {
-    const [hRes, dRes] = await Promise.all([fetch('/api/health'), fetch('/api/diagnostics')]);
-    const health = await hRes.json();
-    const diag = await dRes.json();
-    const c = diag.checks || {};
+    const [dbResult, sessionResult, photoResult, swRegistration] = await Promise.all([
+      supabase.from('cerca_listings').select('id', { count: 'exact', head: true }),
+      supabase.auth.getSession(),
+      supabase.storage.from('cerca-business-photos').list('', { limit: 1 }),
+      'serviceWorker' in navigator ? navigator.serviceWorker.getRegistration() : Promise.resolve(null),
+    ]);
+    const databaseOk = !dbResult.error;
+    const sessionOk = !sessionResult.error;
+    const mapOk = Boolean(window.cercaMap && document.getElementById('localMap'));
+    const pwaOk = Boolean(swRegistration?.active);
+    const photosOk = !photoResult.error;
     box.innerHTML = `
-      <div class="admin-row"><strong>Servidor Node & /api/health</strong><span class="business-meta">${health.ok ? '✅ Operativo' : '❌ Error'}</span></div>
-      <div class="admin-row"><strong>Asistente Gemini IA</strong><span class="business-meta">${health.aiConfigured ? '✅ Clave configurada (' + esc(health.model) + ')' : '⚠️ Falta GEMINI_API_KEY en Settings > Secrets'}</span></div>
-      <div class="admin-row"><strong>Supabase Base de datos</strong><span class="business-meta">${c.supabase?.ok ? '✅ Conectado (HTTP ' + c.supabase.status + ')' : '❌ Sin conexión'}</span></div>
-      <div class="admin-row"><strong>Mapa OpenStreetMap / Overpass</strong><span class="business-meta">${c.overpass?.ok ? '✅ Operativo' : '⚠️ Lento o temporalmente saturado (se usa caché local)'}</span></div>
-      <div class="admin-row"><strong>Geocodificador Nominatim</strong><span class="business-meta">${c.nominatim?.ok ? '✅ Operativo' : '⚠️ No responde ahora'}</span></div>
+      <div class="admin-row"><strong>Supabase · directorio</strong><span class="business-meta">${databaseOk ? '✅ Conectado' : '❌ ' + esc(dbResult.error.message)}</span></div>
+      <div class="admin-row"><strong>Supabase Auth</strong><span class="business-meta">${sessionOk ? '✅ Disponible' : '❌ Error de sesión'}</span></div>
+      <div class="admin-row"><strong>Mapa Leaflet / OpenStreetMap</strong><span class="business-meta">${mapOk ? '✅ Cargado' : '⚠️ No disponible en este momento'}</span></div>
+      <div class="admin-row"><strong>Almacenamiento de fotografías</strong><span class="business-meta">${photosOk ? '✅ Cliente conectado · bucket protegido para subida' : '❌ No disponible'}</span></div>
+      <div class="admin-row"><strong>Instalación PWA</strong><span class="business-meta">${pwaOk ? '✅ Service Worker compatible' : '⚠️ Navegador sin soporte'}</span></div>
+      <div class="admin-row"><strong>Google AdSense</strong><span class="business-meta">⏸ Preparado, no activo: faltan ID de editor y CMP certificada</span></div>
+      <div class="admin-row"><strong>Pagos</strong><span class="business-meta">✅ Desactivados · usuarios y negocios no pagan</span></div>
     `;
   } catch (err) {
-    box.textContent = 'No se pudo completar el diagnóstico: ' + err.message;
+    box.textContent = 'No se pudo completar el diagnóstico: ' + (err.message || 'error desconocido');
   }
 }
 
@@ -334,21 +263,13 @@ async function exportData(format) {
   if (!isAdmin) return;
   const { data: listings } = await supabase
     .from('cerca_listings')
-    .select('id,title,category,locality,address,contact_phone,opening_hours,publication_status,source,is_featured,created_at')
+    .select('id,title,category,locality,address,contact_phone,opening_hours,publication_status,source,created_at')
     .order('created_at', { ascending: false });
-
-  let campaigns = [];
-  try {
-    const { data: c } = await supabase.rpc('cerca_admin_list_campaigns');
-    campaigns = c || [];
-  } catch {
-    campaigns = [];
-  }
 
   if (format === 'json') {
     downloadBlob(
       'cerca-de-ti-export.json',
-      JSON.stringify({ exportedAt: new Date().toISOString(), listings, campaigns }, null, 2),
+      JSON.stringify({ exportedAt: new Date().toISOString(), listings }, null, 2),
       'application/json'
     );
   } else {
@@ -366,7 +287,6 @@ function showAdminTab(tabId) {
 
   if (tabId === 'listings') loadAdminListings();
   if (tabId === 'moderation') loadModerationHistory();
-  if (tabId === 'campaigns') loadAdminCampaigns();
   if (tabId === 'users') loadAdminUsersAndAdmins();
   if (tabId === 'settings') loadAdminSettingsForm();
   if (tabId === 'diagnostics') loadDiagnostics();
@@ -399,7 +319,7 @@ function wireAdminUI() {
     editListingId = null;
     $('adminBusinessForm')?.reset();
     $('adminEditTitle').textContent = 'Añadir negocio';
-    $('adminLocality').value = 'Pilar de la Horadada';
+    $('adminLocality').value = '';
     $('adminPhotoUrl').value = '';
     $('adminFormMessage').hidden = true;
     $('adminEditPanel')?.classList.add('show');
@@ -425,7 +345,6 @@ function wireAdminUI() {
         opening_hours: $('adminHours').value.trim(),
         description: $('adminDescription').value.trim() || 'Negocio local en Cerca de Ti.',
         photo_url: photoUrl || '',
-        is_featured: $('adminFeatured').checked,
         latitude: coords ? coords.latitude : null,
         longitude: coords ? coords.longitude : null,
       };
@@ -480,16 +399,8 @@ function wireAdminUI() {
       $('adminPhone').value = data.contact_phone || '';
       $('adminHours').value = data.opening_hours || '';
       $('adminDescription').value = data.description || '';
-      $('adminFeatured').checked = Boolean(data.is_featured);
       $('adminPhotoUrl').value = data.photo_url || '';
       $('adminEditPanel')?.classList.add('show');
-    } else if (t.dataset.admFeat) {
-      await supabase.rpc('cerca_admin_update_listing', {
-        p_listing_id: t.dataset.admFeat,
-        p_listing: { is_featured: t.dataset.val === 'true' },
-      });
-      await loadAdminListings();
-      await window.loadListings?.();
     } else if (t.dataset.admStatus) {
       await supabase.rpc('cerca_admin_set_listing_status', {
         p_listing_id: t.dataset.admStatus,
@@ -504,61 +415,6 @@ function wireAdminUI() {
       await loadAdminStats();
       await loadAdminListings();
       await window.loadListings?.();
-    }
-  });
-
-  // AdSense & Campaigns toggles + Campaign form
-  $('saveMonetizationSettingsBtn')?.addEventListener('click', async () => {
-    const payload = {
-      adsense_enabled: Boolean($('cfgAdsenseEnabled')?.checked),
-      campaigns_enabled: Boolean($('cfgCampaignsEnabled')?.checked),
-      adsense_client: $('cfgAdsenseClient')?.value.trim() || '',
-      adsense_slot: $('cfgAdsenseSlot')?.value.trim() || '',
-    };
-    const { error } = await supabase.rpc('cerca_admin_update_settings', { p_settings: payload });
-    if (error) alert(error.message);
-    else alert('Configuración publicitaria guardada.');
-  });
-
-  $('campaignForm')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const payload = {
-      id: editCampaignId,
-      advertiser: $('campAdvertiser').value.trim(),
-      campaign_type: $('campType').value,
-      title: $('campTitle').value.trim(),
-      short_text: $('campText').value.trim(),
-      image_url: $('campImage').value.trim(),
-      target_url: $('campUrl').value.trim(),
-      category: $('campCategory').value,
-      locality: $('campLocality').value.trim(),
-      device_target: $('campDevice').value,
-      agreed_price_eur: Number($('campPrice').value || 0),
-      payment_method: $('campPayment').value,
-      internal_notes: $('campNotes').value.trim(),
-      starts_at: $('campStart').value ? new Date($('campStart').value).toISOString() : new Date().toISOString(),
-      expires_at: $('campEnd').value ? new Date($('campEnd').value).toISOString() : new Date(Date.now() + 30 * 86400_000).toISOString(),
-      status: 'active',
-    };
-    const { error } = await supabase.rpc('cerca_admin_upsert_campaign', { p_campaign: payload });
-    if (error) {
-      alert(error.message);
-      return;
-    }
-    editCampaignId = null;
-    $('campaignForm').reset();
-    await loadAdminCampaigns();
-  });
-
-  $('adminCampaignsList')?.addEventListener('click', async (e) => {
-    const btn = e.target.closest('button');
-    if (!btn) return;
-    if (btn.dataset.campStatus) {
-      await supabase.rpc('cerca_admin_set_campaign_status', {
-        p_campaign_id: btn.dataset.campStatus,
-        p_status: btn.dataset.val,
-      });
-      await loadAdminCampaigns();
     }
   });
 
@@ -607,21 +463,6 @@ function wireAdminUI() {
     });
     if (error) alert(error.message);
     await loadAdminUsersAndAdmins();
-  });
-
-  // App Settings Form
-  $('adminSettingsForm')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const payload = {
-      default_locality: $('setDefaultLocality').value.trim(),
-      default_radius_km: Number($('setDefaultRadius').value || 5),
-      hero_title: $('setHeroTitle').value.trim(),
-      legal_owner_name: $('setLegalOwner').value.trim(),
-      legal_address: $('setLegalAddress').value.trim(),
-    };
-    const { error } = await supabase.rpc('cerca_admin_update_settings', { p_settings: payload });
-    if (error) alert(error.message);
-    else alert('Configuración guardada.');
   });
 
   // Export CSV / JSON

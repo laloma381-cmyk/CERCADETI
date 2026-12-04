@@ -1,19 +1,43 @@
-# Cerca de Aquí
+# Cerca de Ti
 
-Aplicación web local para conectar vecinos, comercios y servicios de tu Ciudad o localidad vecina. Prodras anunciar tú negocio, se podrá realizar ventas entre particulares, ofertas o demandar puestos de trabajo.
+Directorio gratuito de comercios, profesionales y servicios locales en España.
 
-## Proyecto
+## Aplicación
 
-La aplicación principal está en [`cerca-de-aqui/`](./cerca-de-aqui/).
+La web está en [cerca-de-aqui/](./cerca-de-aqui/). Incluye buscador, categorías, mapa OpenStreetMap, fichas gratuitas, registro, edición de fichas propias, fotografías y Gestor Total con autorización verificada en Supabase.
 
-Incluye búsqueda y categorías, registro e inicio de sesión, recuperación de contraseña, publicación de anuncios y revisión de pagos por superadministrador.
+## Modelo de negocio
 
-## Despliegue
+- Usuarios y negocios: 100 % gratuito.
+- Sin pagos, PayPal, suscripciones, fichas premium ni campañas directas.
+- Única fuente de ingresos prevista: Google AdSense, actualmente desactivado.
+- No se cargará AdSense hasta configurar un identificador real y una CMP certificada por Google integrada con IAB TCF para el EEE.
 
-La configuración de Netlify (`netlify.toml`) utiliza `cerca-de-aqui/` como carpeta base y publica su contenido.
+## Supabase
 
-## Estado
+Proyecto: `cxdfejzmeqrjhzupdhdb`.
 
-El código ya está integrado en `main`. Antes de producción quedan las pruebas reales de registro, recuperación, envío y moderación, además de conectar este repositorio a un sitio Netlify dedicado y verificar el despliegue HTTPS.
+Las tablas y datos históricos de pagos se conservan sin borrarlos. Las funciones de cobro están deshabilitadas; las políticas de publicación se limitan al plan gratuito. Las fotos se almacenan en el bucket `cerca-business-photos` con subida autenticada a carpetas propias.
 
-El proyecto utiliza tablas propias `cerca_*` en Supabase y no modifica las tablas de mensajería de CAJUMAV.
+## Publicación web
+
+GitHub Pages publica el contenido de `cerca-de-aqui/` en:
+
+https://laloma381-cmyk.github.io/CERCADETI/
+
+## Android
+
+La aplicación Android se construye mediante GitHub Actions. Consulta [ANDROID-APP.md](./ANDROID-APP.md). El APK solo se considerará listo cuando el workflow de compilación termine correctamente y se verifique el artefacto.
+
+## Datos legales pendientes
+
+Antes de dar por completa la documentación legal, el titular debe facilitar y confirmar:
+- Nombre completo o razón social.
+- NIF/CIF.
+- Domicilio legal completo.
+
+Correo de contacto: cercadetiapp2026@gmail.com.
+
+## Separación de proyectos
+
+Este repositorio es independiente de CAJUMA y CAJUMAV. No modificar tablas ni funciones de esas aplicaciones.

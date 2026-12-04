@@ -7,7 +7,7 @@
   <meta name="description" content="Cerca de Ti, para Ti: directorio local gratuito de comercios, profesionales, servicios y lugares cercanos en toda España.">
   <meta property="og:title" content="Cerca de Ti, para Ti · Comercios y servicios cerca de ti">
   <meta property="og:description" content="Descubre negocios, farmacias, restaurantes, talleres y servicios de tu localidad gratis.">
-  <meta name="theme-color" content="#0E7C86">
+  <meta name="theme-color" content="#11110f">
   <meta name="application-name" content="Cerca de Ti">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -40,9 +40,6 @@
 
     <nav class="desktop-nav" aria-label="Navegación principal de escritorio">
       <button type="button" class="nav-pill active" data-nav-tab="explore">Explorar</button>
-      <button type="button" class="nav-pill" data-nav-tab="featured">★ Destacados</button>
-      <button type="button" class="nav-pill ai-pill" data-open-ai>🤖 Asistente IA</button>
-      <a class="nav-pill" href="anunciate.html">Anúnciate</a>
       <button type="button" class="nav-pill" data-open-account>👤 Mi cuenta</button>
       <button type="button" class="nav-pill" data-admin-only data-open-admin hidden>🛡️ Gestor</button>
       <button type="button" class="nav-pill" data-pwa-install hidden>📲 Instalar</button>
@@ -107,16 +104,25 @@
         <button type="button" class="btn btn-primary" data-open-register style="min-height:40px;padding:0 14px">＋ Alta gratis</button>
       </div>
 
+      <section id="featuredSection" class="featured-section" aria-labelledby="featuredTitle" hidden>
+        <div class="featured-heading">
+          <div>
+            <h2 id="featuredTitle">★ Negocios destacados</h2>
+            <p id="featuredNote" class="result-count">Descubre negocios disponibles cerca de ti.</p>
+          </div>
+        </div>
+        <div id="featuredCards" class="results featured-results"></div>
+      </section>
+
       <div class="chips" id="quickCategories" role="group" aria-label="Categorías"></div>
 
       <div class="filter-bar">
         <button type="button" class="filter-btn" id="btnNear" aria-pressed="false">📍 Más cercanos</button>
         <button type="button" class="filter-btn" id="btnOpen" aria-pressed="false">🟢 Abiertos ahora</button>
-        <button type="button" class="filter-btn accent-active" id="btnFeaturedFilter" aria-pressed="false">★ Destacados</button>
       </div>
 
       <div id="categorySponsorBar" class="category-sponsor-bar" hidden></div>
-      <div id="adBanner" class="cerca-ad-slot" aria-label="Espacio publicitario"></div>
+      <div id="adBanner" class="cerca-ad-slot" aria-label="Espacio publicitario" hidden></div>
 
       <div class="results" id="cards"></div>
 
@@ -126,10 +132,12 @@
         <button type="button" class="btn btn-outline" id="nextPage" disabled>Siguiente →</button>
       </div>
 
+      <div id="adFooter" class="cerca-ad-slot" aria-label="Espacio publicitario" hidden></div>
+
       <footer class="drawer-footer">
         <span>Cerca de Ti, para Ti · 100 % gratuito para usuarios</span>
         <div style="display:flex;flex-wrap:wrap;gap:10px">
-          <a href="anunciate.html">Anúnciate</a>
+          <a href="anunciate.html">Publicar negocio gratis</a>
           <a href="privacidad.html">Privacidad</a>
           <a href="cookies.html">Cookies</a>
           <a href="aviso-legal.html">Aviso legal</a>
@@ -145,8 +153,7 @@
   <!-- Barra inferior fija en móvil (< 768 px) -->
   <nav class="bottom-nav" aria-label="Navegación móvil">
     <button type="button" class="bottom-tab active" data-nav-tab="explore"><span class="ico">⌖</span>Explorar</button>
-    <button type="button" class="bottom-tab" data-nav-tab="featured"><span class="ico">★</span>Destacados</button>
-    <button type="button" class="bottom-tab" data-open-ai><span class="ico">🤖</span>IA</button>
+    <button type="button" class="bottom-tab" data-open-register><span class="ico">＋</span>Alta gratis</button>
     <button type="button" class="bottom-tab" data-open-account><span class="ico">👤</span>Mi cuenta</button>
     <button type="button" class="bottom-tab" data-admin-only data-open-admin hidden><span class="ico">🛡️</span>Gestor</button>
   </nav>
@@ -177,9 +184,8 @@
   <div class="panel-card">
     <div class="panel-top"><h2>Menú de Cerca de Ti</h2><button type="button" class="close" data-close-panel="menuPanel" aria-label="Cerrar">✕</button></div>
     <div class="side-links">
-      <button type="button" data-open-ai onclick="document.getElementById('menuPanel').classList.remove('show')">🤖 Abrir Asistente IA gratuito</button>
       <button type="button" data-open-register onclick="document.getElementById('menuPanel').classList.remove('show')">🏪 Publicar mi negocio gratis</button>
-      <a href="anunciate.html">📣 Publicidad para negocios locales</a>
+      <a href="anunciate.html">🏪 Cómo publicar tu negocio gratis</a>
       <button type="button" data-pwa-install hidden onclick="document.getElementById('menuPanel').classList.remove('show')">📲 Instalar aplicación (PWA)</button>
       <button type="button" data-open-account onclick="document.getElementById('menuPanel').classList.remove('show')">👤 Mi cuenta y mis fichas</button>
       <button type="button" data-admin-only data-open-admin hidden>🛡️ Gestor Total (Propietario)</button>
@@ -191,7 +197,7 @@
       <a href="geolocalizacion.html">📍 Información sobre geolocalización</a>
       <button type="button" data-open-cookies onclick="document.getElementById('menuPanel').classList.remove('show')">⚙️ Configurar cookies</button>
     </div>
-    <p class="message" style="margin-top:14px">Contacto directo: <a href="tel:+34614442739">614 442 739</a> · <a href="mailto:cercadetiapp2026@gmail.com">cercadetiapp2026@gmail.com</a></p>
+    <p class="message" style="margin-top:14px">Contacto: <a href="mailto:cercadetiapp2026@gmail.com">cercadetiapp2026@gmail.com</a></p>
   </div>
 </div>
 
@@ -200,31 +206,6 @@
   <div class="panel-card">
     <div class="panel-top"><h2 id="detailTitle">Ficha del negocio</h2><button type="button" class="close" data-close-panel="detailPanel" aria-label="Cerrar">✕</button></div>
     <div id="detailBody"></div>
-  </div>
-</div>
-
-<!-- Modal Asistente IA -->
-<div class="panel" id="aiPanel">
-  <div class="panel-card">
-    <div class="panel-top">
-      <div><h2>🤖 Asistente local con IA</h2><span class="result-count">Gratis · Conectado a los negocios reales del directorio</span></div>
-      <button type="button" id="aiCloseBtn" class="close" aria-label="Cerrar asistente IA">✕</button>
-    </div>
-    <div class="ai-chat-box">
-      <div class="ai-suggestions">
-        <button type="button" data-ai-prompt="¿Qué negocios destacados o restaurantes hay en mi zona?">🍽️ Restaurantes cerca</button>
-        <button type="button" data-ai-prompt="Necesito una farmacia o servicio de salud cercano">💊 Farmacias / Salud</button>
-        <button type="button" data-ai-prompt="Busco un profesional para reparaciones del hogar">🛠️ Hogar / Reformas</button>
-        <button type="button" data-ai-prompt="¿Cómo registro mi comercio gratis en Cerca de Ti?">🏪 Publicar gratis</button>
-      </div>
-      <div id="aiMessages" class="ai-messages" aria-live="polite">
-        <div class="ai-bubble bot">¡Hola! Soy el asistente de Cerca de Ti. Pregúntame qué comercio, restaurante o servicio necesitas encontrar en tu zona. (Protección RGPD: no envíes DNI ni datos bancarios).</div>
-      </div>
-      <form id="aiForm" class="ai-input-row">
-        <input id="aiInput" type="text" maxlength="600" placeholder="Ej. ¿Dónde puedo comer paella o buscar un taller?" aria-label="Escribe tu consulta para el asistente IA" required>
-        <button type="submit" id="aiSendBtn" class="action">Enviar</button>
-      </form>
-    </div>
   </div>
 </div>
 
@@ -310,6 +291,7 @@
       <label class="field">Descripción breve (sin enlaces web ni DNI)<textarea id="description" required minlength="10" maxlength="700" placeholder="Describe qué productos o servicios ofrecéis…"></textarea></label>
       <label class="field">Fotos del negocio (hasta 3 imágenes)
         <input id="adPhotos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+        <small class="business-meta">Sube únicamente fotografías destinadas a difusión pública. Las imágenes se guardan en un depósito público.</small>
         <small>JPG, PNG o WebP · Máximo 5 MB por imagen. Puedes añadir fotos del local, productos o servicios.</small>
       </label>
       <div id="adPhotoPreview" class="photo-preview" aria-live="polite"></div>
@@ -327,7 +309,7 @@
 <div class="panel" id="adminPanel">
   <div class="panel-card wide">
     <div class="panel-top">
-      <div><h2>🛡️ Gestor Total · Propietario</h2><span class="result-count">Control completo del directorio, campañas, AdSense, usuarios y diagnóstico</span></div>
+      <div><h2>🛡️ Gestor Total · Propietario</h2><span class="result-count">Control del directorio gratuito, usuarios, seguridad y diagnóstico</span></div>
       <button type="button" class="close" data-close-panel="adminPanel" aria-label="Cerrar">✕</button>
     </div>
 
@@ -336,7 +318,7 @@
     <div class="admin-tabs" role="tablist">
       <button type="button" class="active" data-admin-tab="listings">🏪 Negocios</button>
       <button type="button" data-admin-tab="moderation">📝 Moderación</button>
-      <button type="button" data-admin-tab="campaigns">📣 Campañas y AdSense</button>
+      <button type="button" data-admin-tab="adsense">📢 Google AdSense</button>
       <button type="button" data-admin-tab="users">👥 Usuarios y Admins</button>
       <button type="button" data-admin-tab="settings">⚙️ Configuración</button>
       <button type="button" data-admin-tab="diagnostics">🩺 Diagnóstico</button>
@@ -361,40 +343,19 @@
       <div id="adminModerationList"></div>
     </section>
 
-    <!-- Tab 3: Campañas y AdSense -->
-    <section data-admin-section="campaigns" hidden>
+    <!-- Tab 3: Google AdSense -->
+    <section data-admin-section="adsense" hidden>
       <div class="admin-row">
-        <strong>Interruptores globales de monetización</strong>
-        <label class="consent-row"><input type="checkbox" id="cfgCampaignsEnabled" checked> Activar campañas directas de negocios locales</label>
-        <label class="consent-row"><input type="checkbox" id="cfgAdsenseEnabled"> Activar Google AdSense (requiere consentimiento de cookies)</label>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-          <label class="field">AdSense Client ID<input id="cfgAdsenseClient" placeholder="ca-pub-xxxxxxxxxxxxxxxx"></label>
-          <label class="field">AdSense Slot ID<input id="cfgAdsenseSlot" placeholder="1234567890"></label>
-        </div>
-        <button type="button" class="action" id="saveMonetizationSettingsBtn">Guardar interruptores</button>
+        <strong>Publicidad de terceros · Google AdSense</strong>
+        <p class="message">La integración está preparada, pero permanece desactivada. No se muestran anuncios de prueba ni identificadores inventados.</p>
+        <ul class="business-meta">
+          <li>Falta introducir el identificador real del editor (ca-pub-…) y los códigos de cada espacio en <code>ads-config.js</code>.</li>
+          <li>Antes de cargar publicidad en España/EEE, configura en AdSense una CMP certificada por Google e integrada con IAB TCF.</li>
+          <li>La aplicación no cargará AdSense si no detecta la señal TCF del CMP.</li>
+          <li>No existen campañas directas, patrocinios ni pagos a negocios.</li>
+        </ul>
+        <a class="btn btn-outline" href="https://support.google.com/adsense/answer/13554116" target="_blank" rel="noopener noreferrer">Requisitos de consentimiento de Google</a>
       </div>
-
-      <form id="campaignForm" class="admin-row">
-        <strong>Nueva campaña publicitaria directa</strong>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px">
-          <label class="field">Anunciante<input id="campAdvertiser" required></label>
-          <label class="field">Tipo<select id="campType"><option value="banner_top">Banner superior</option><option value="in_feed">Anuncio entre resultados</option><option value="category_sponsor">Patrocinio de categoría</option><option value="featured_listing">Ficha destacada</option></select></label>
-          <label class="field">Título visible<input id="campTitle" required></label>
-          <label class="field">Texto breve<input id="campText"></label>
-          <label class="field">URL destino (https://)<input id="campUrl" type="url" required placeholder="https://..."></label>
-          <label class="field">URL imagen (opcional)<input id="campImage" type="url" placeholder="https://..."></label>
-          <label class="field">Categoría<select id="campCategory"><option>Todos</option><option>Hostelería</option><option>Belleza</option><option>Salud</option><option>Tiendas</option><option>Hogar</option><option>Motor</option><option>Servicios</option></select></label>
-          <label class="field">Localidad (opcional)<input id="campLocality" placeholder="Ej. Pilar de la Horadada"></label>
-          <label class="field">Dispositivo<select id="campDevice"><option value="all">Todos</option><option value="mobile">Solo móvil</option><option value="desktop">Solo escritorio</option></select></label>
-          <label class="field">Precio acordado (€)<input id="campPrice" type="number" step="0.01" min="0" value="0"></label>
-          <label class="field">Método de cobro<select id="campPayment"><option value="bizum">Bizum</option><option value="transferencia">Transferencia</option><option value="factura">Factura</option></select></label>
-          <label class="field">Inicio<input id="campStart" type="date"></label>
-          <label class="field">Fin<input id="campEnd" type="date"></label>
-        </div>
-        <label class="field">Notas internas (solo propietario)<input id="campNotes"></label>
-        <button type="submit" class="action">Guardar y activar campaña</button>
-      </form>
-      <div id="adminCampaignsList"></div>
     </section>
 
     <!-- Tab 4: Usuarios y Admins -->
@@ -417,14 +378,11 @@
 
     <!-- Tab 5: Configuración -->
     <section data-admin-section="settings" hidden>
-      <form id="adminSettingsForm" class="admin-row">
-        <label class="field">Localidad por defecto<input id="setDefaultLocality" value="Pilar de la Horadada"></label>
-        <label class="field">Radio por defecto (km)<input id="setDefaultRadius" type="number" min="1" max="50" value="5"></label>
-        <label class="field">Título de portada<input id="setHeroTitle" value="Negocios cerca de ti"></label>
-        <label class="field">Nombre del titular legal (sin DNI)<input id="setLegalOwner" placeholder="Titular de Cerca de Ti, para Ti"></label>
-        <label class="field">Domicilio/Ciudad legal<input id="setLegalAddress" placeholder="Pilar de la Horadada (Alicante), España"></label>
-        <button type="submit" class="action">Guardar configuración</button>
-      </form>
+      <div class="admin-row">
+        <strong>Preferencias generales</strong>
+        <p id="adminSettingsInfo" class="message">Cada visitante elige su propia ciudad y radio de búsqueda. No hay una localidad fija.</p>
+        <p class="business-meta">Los datos identificativos del titular legal deben completarse con información real antes de considerar finalizada la documentación legal.</p>
+      </div>
     </section>
 
     <!-- Tab 6: Diagnóstico -->
@@ -435,7 +393,7 @@
 
     <!-- Tab 7: Exportar -->
     <section data-admin-section="export" hidden>
-      <p class="message">Descarga una copia completa de tus negocios y campañas:</p>
+      <p class="message">Descarga una copia de las fichas del directorio:</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <button type="button" class="action" id="exportCsvBtn">📄 Descargar CSV (Excel)</button>
         <button type="button" class="action secondary" id="exportJsonBtn">📦 Descargar JSON completo</button>
@@ -457,7 +415,6 @@
       <label class="field">Horario<input id="adminHours" maxlength="120" placeholder="L-V 9:00-14:00 y 17:00-20:00"></label>
       <label class="field">Descripción<textarea id="adminDescription" maxlength="700"></textarea></label>
       <label class="field">Foto (JPG/PNG/WebP, máx. 5 MB)<input id="adminPhoto" type="file" accept="image/jpeg,image/png,image/webp"></label>
-      <label class="consent-row"><input id="adminFeatured" type="checkbox"> ★ Marcar como negocio destacado</label>
       <input id="adminPhotoUrl" type="hidden">
       <button type="submit" class="action full" id="adminSaveButton">Guardar negocio</button>
       <p id="adminFormMessage" class="message" hidden></p>
@@ -482,22 +439,15 @@
   </div>
 </div>
 
-<!-- Banner Consentimiento Granular de Cookies (UE / AdSense) -->
-<aside id="cookieBanner" class="cookie-banner" hidden aria-label="Preferencias de cookies">
+<!-- Información de almacenamiento técnico y privacidad -->
+<aside id="cookieBanner" class="cookie-banner" hidden aria-label="Información de cookies">
   <div>
-    <strong>🍪 Cookies y privacidad en Cerca de Ti</strong>
-    <p class="business-meta" style="margin-top:4px">Usamos cookies técnicas necesarias para tu sesión. Solo activaremos analítica local o Google AdSense si nos das tu permiso. <a href="cookies.html">Más información</a>.</p>
-  </div>
-  <div id="cookieGranularBox" hidden style="display:grid;gap:6px;padding:10px;background:var(--bg);border-radius:12px">
-    <label class="consent-row" style="margin:0"><input type="checkbox" checked disabled> Técnicas y sesión (obligatorias)</label>
-    <label class="consent-row" style="margin:0"><input type="checkbox" id="cookieAnalytics"> Analítica anónima de uso</label>
-    <label class="consent-row" style="margin:0"><input type="checkbox" id="cookieAds"> Publicidad y Google AdSense</label>
-    <button type="button" id="cookieSaveCustom" class="btn btn-primary" style="min-height:38px">Guardar preferencias</button>
+    <strong>🍪 Privacidad y almacenamiento</strong>
+    <p class="business-meta" style="margin-top:4px">Solo utilizamos almacenamiento técnico necesario para la sesión, el tema y la instalación de la aplicación. La analítica y Google AdSense están desactivados. <a href="cookies.html">Política de cookies</a>.</p>
   </div>
   <div class="cookie-actions">
-    <button type="button" id="cookieAcceptAll" class="btn btn-primary" style="flex:1">Aceptar todas</button>
-    <button type="button" id="cookieRejectOptional" class="btn btn-outline" style="flex:1">Solo necesarias</button>
-    <button type="button" id="cookieConfigureBtn" class="btn btn-outline">Configurar</button>
+    <button type="button" id="cookieAcceptAll" class="btn btn-primary" style="flex:1">Entendido</button>
+    <a class="btn btn-outline" href="cookies.html">Más información</a>
   </div>
 </aside>
 

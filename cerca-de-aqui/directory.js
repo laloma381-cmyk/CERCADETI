@@ -2,20 +2,12 @@ import { supabase } from './supabase-client.js';
 import {
   APP_VERSION,
   CATEGORIES,
-  DEFAULT_LOCALITY,
   DEFAULT_RADIUS_KM,
   EMPTY_QUICK_ACCESS,
-  PAYMENTS_ENABLED,
   PRIVACY_VERSION,
   TERMS_VERSION,
 } from './app-config.js';
-import {
-  getCategorySponsor,
-  loadActiveCampaigns,
-  mountAdBanner,
-  setAdRuntimeSettings,
-  withAds,
-} from './ads.js';
+import { mountAdBanner, withAds } from './ads.js';
 import {
   catMatch,
   distanceKm,
@@ -32,7 +24,6 @@ import {
   initMap,
   setOwnMapListings,
 } from './map.js';
-import { initAIAssistant, openAIAssistant } from './ai-assistant.js';
 import { initCookieBanner } from './cookies-banner.js';
 import { initPWA } from './pwa.js';
 
@@ -60,6 +51,18 @@ function bindPhotoFallbacks(root = document) {
   });
 }
 
+function photoPathFromPublicUrl(value) {
+  const marker = '/storage/v1/object/public/cerca-business-photos/';
+  const source = String(value || '');
+  const index = source.indexOf(marker);
+  if (index < 0) return null;
+  try {
+    return decodeURIComponent(source.slice(index + marker.length).split('?')[0]);
+  } catch {
+    return null;
+  }
+}
+
 const RECENT_CACHE_KEY = 'cerca_recent_listings_v2';
 const THEME_STORAGE_KEY = 'cerca_theme_v2';
 const PAGE_SIZE = 20;
@@ -70,7 +73,7 @@ let isAdmin = false;
 let listings = [];
 let filtered = [];
 let activeCategory = 'Todos';
-let activeTab = 'explore'; // explore | featured
+let activeTab = 'explore';
 let openNowOnly = false;
 let nearMeOnly = false;
 let userPos = null;
@@ -80,6 +83,8 @@ let page = 0;
 let authMode = 'signin';
 let recoveryMode = false;
 let pendingOpenAfterAuth = null;
+let editingListingId = null;
+let editingPhotoUrls = [];
 let searchTimer = null;
 
 function iconFor(cat) {
@@ -93,10 +98,6 @@ function iconFor(cat) {
   return '🧑‍💼';
 }
 
-function isSponsored(x) {
-  return Boolean(x.is_featured || x.plan === 'featured');
-}
-
 function isActiveDate(x) {
   const now = Date.now();
   if (x.starts_at && new Date(x.starts_at).getTime() > now) return false;
@@ -104,15 +105,8 @@ function isActiveDate(x) {
   return true;
 }
 
-function trackEvent(eventType, listingId = null, meta = {}) {
-  supabase
-    .rpc('cerca_track_event', {
-      p_event_type: eventType,
-      p_listing_id: listingId,
-      p_campaign_id: null,
-      p_meta: meta,
-    })
-    .then(() => {}, () => {});
+function trackEvent() {
+  // No se recopilan eventos de analítica en la versión actual.
 }
 
 function applyTheme(theme) {
@@ -162,7 +156,68 @@ function applyDistances() {
   });
 }
 
+function renderFeatured() {
+  const section = $('featuredSection');
+  const host = $('featuredCards');
+  const note = $('featuredNote');
+  if (!section || !host) return;
+
+  const available = listings.filter(isActiveDate);
+  const localMatches = activeLocality && activeLocality !== 'Mi ubicación'
+    ? available.filter((x) => norm(x.locality) === norm(activeLocality))
+    : [];
+  const curated = available.filter((x) => x.created_by_admin === true || x.plan === 'admin');
+  const source = localMatches.length
+    ? localMatches
+    : (curated.length ? curated : available);
+  const ordered = [...source].sort((a, b) => {
+    const aCurated = a.created_by_admin === true || a.plan === 'admin' ? 1 : 0;
+    const bCurated = b.created_by_admin === true || b.plan === 'admin' ? 1 : 0;
+    if (aCurated !== bCurated) return bCurated - aCurated;
+    if (userPos) return (a._d ?? Infinity) - (b._d ?? Infinity);
+    return 0;
+  }).slice(0, 6);
+
+  if (!ordered.length) {
+    section.hidden = true;
+    host.innerHTML = '';
+    if (note) note.textContent = '';
+    return;
+  }
+
+  section.hidden = false;
+  if (note) {
+    note.textContent = localMatches.length
+      ? `Selección de negocios de ${activeLocality}`
+      : activeLocality
+        ? `Aún no hay destacados en ${activeLocality}; descubre estos negocios de otras localidades.`
+        : 'Una selección de negocios disponibles, sin necesidad de buscar una localidad.';
+  }
+  host.innerHTML = ordered.map((x) => {
+    const phoneDigits = String(x.contact_phone || '').replace(/[^0-9]/g, '');
+    const telHref = String(x.contact_phone || '').trim();
+    const photo = x.photo_url
+      ? `<img class="business-photo" data-photo-fallback data-fallback-icon="${esc(iconFor(x.category))}" src="${esc(x.photo_url)}" alt="Foto de ${esc(x.title)}" loading="lazy" decoding="async">`
+      : `<div class="business-photo business-fallback" aria-hidden="true">${iconFor(x.category)}</div>`;
+    return `<article class="business-card featured-business-card">
+      <div class="business-photo-wrap">${photo}<span class="business-ribbon">★ Destacado</span></div>
+      <div class="business-card-content">
+        <h3>${esc(x.title)}</h3>
+        <span class="business-tag">${esc(x.category || 'Negocio local')}</span>
+        <p class="business-meta">📍 ${esc([x.address, x.locality].filter(Boolean).join(', ') || 'Ubicación local')}</p>
+      </div>
+      <div class="business-actions">
+        ${telHref ? `<a class="btn btn-call" href="tel:${esc(telHref)}">📞 Llamar</a>` : ''}
+        ${phoneDigits ? `<a class="btn btn-whatsapp" href="https://wa.me/${phoneDigits}" target="_blank" rel="noopener noreferrer">💬 WhatsApp</a>` : ''}
+        <button type="button" class="btn btn-outline" data-open-detail="${esc(x.id)}">Ver ficha</button>
+      </div>
+    </article>`;
+  }).join('');
+  bindPhotoFallbacks(host);
+}
+
 function refreshFiltered() {
+  renderFeatured();
   if (!activeLocality) {
     filtered = [];
     page = 0;
@@ -176,14 +231,12 @@ function refreshFiltered() {
   const queryText = $('q')?.value || '';
   const parsed = parseSearch(queryText);
   const now = new Date();
-  const featuredOnly = activeTab === 'featured';
 
   let rows = listings
     .map((x) => ({ x, score: scoreListing(x, parsed) }))
     .filter((row) => {
       if (row.score <= 0) return false;
       if (!catMatch(row.x, activeCategory)) return false;
-      if (featuredOnly && !isSponsored(row.x)) return false;
       if (openNowOnly && isOpenNow(row.x.opening_hours, now) !== true) return false;
       if (
         nearMeOnly &&
@@ -202,7 +255,7 @@ function refreshFiltered() {
   } else {
     rows.sort(
       (a, b) =>
-        Number(isSponsored(b.x)) - Number(isSponsored(a.x)) || b.score - a.score
+        b.score - a.score
     );
   }
 
@@ -227,23 +280,17 @@ function renderListings() {
       (nearMeOnly && userPos ? ' · ordenados por distancia' : '');
   }
 
-  // Category sponsor slot
-  const sponsorBar = $('categorySponsorBar');
-  if (sponsorBar) {
-    const sponsor = getCategorySponsor(activeCategory, activeLocality);
-    if (sponsor) {
-      sponsorBar.hidden = false;
-      sponsorBar.innerHTML = `<span><strong>${esc(activeCategory)}</strong> patrocinado por <strong>${esc(sponsor.advertiser)}</strong> · ${esc(sponsor.title)}</span>
-        <a class="btn btn-outline" style="min-height:32px;padding:0 10px" href="${esc(sponsor.target_url)}" target="_blank" rel="sponsored noopener noreferrer" data-ad-click="${esc(sponsor.id)}">Ver →</a>`;
-    } else {
-      sponsorBar.hidden = true;
-    }
-  }
-
-  mountAdBanner('#adBanner', activeCategory, activeLocality);
+  mountAdBanner('#adBanner', 'top');
+  mountAdBanner('#adFooter', 'footer');
 
   if (!slice.length) {
-    cards.innerHTML = `<div class="empty">
+    if (!activeLocality) {
+      cards.innerHTML = `<div class="empty">
+        <b>Elige una localidad para explorar el directorio</b>
+        <span>Mientras tanto, puedes descubrir los negocios destacados que aparecen arriba. Selecciona «Elegir ciudad» para consultar todos los negocios de tu zona.</span>
+      </div>`;
+    } else {
+      cards.innerHTML = `<div class="empty">
       <b>No hemos encontrado fichas con ese filtro</b>
       <span>Prueba con otra palabra, desactiva algún filtro o explora directamente estas categorías populares:</span>
       <div class="empty-shortcuts">
@@ -254,11 +301,11 @@ function renderListings() {
       </div>
       <button type="button" class="action" data-open-register>＋ Registrar mi negocio gratis</button>
     </div>`;
+    }
   } else {
     const htmlCards = slice.map((x) => {
       const phoneDigits = String(x.contact_phone || '').replace(/[^0-9]/g, '');
       const telHref = String(x.contact_phone || '').trim();
-      const sponsored = isSponsored(x);
       const openState = isOpenNow(x.opening_hours, now);
       const statusBadge =
         openState === true
@@ -270,11 +317,9 @@ function renderListings() {
       const photo = x.photo_url
         ? `<img class="business-photo" data-photo-fallback data-fallback-icon="${esc(iconFor(x.category))}" src="${esc(x.photo_url)}" alt="Foto de ${esc(x.title)}" loading="lazy" decoding="async">`
         : `<div class="business-photo business-fallback" aria-hidden="true">${iconFor(x.category)}</div>`;
-      const ribbon = sponsored
-        ? `<span class="business-ribbon sponsored">★ Destacado</span>`
-        : `<span class="business-ribbon">${esc(x.category || 'Negocio local')}</span>`;
+      const ribbon = `<span class="business-ribbon">${esc(x.category || 'Negocio local')}</span>`;
 
-      return `<article class="business-card${sponsored ? ' is-featured' : ''}">
+      return `<article class="business-card">
         <div class="business-photo-wrap">${photo}${ribbon}</div>
         <div class="business-card-content">
           <div class="business-card-top">
@@ -293,7 +338,7 @@ function renderListings() {
       </article>`;
     });
 
-    cards.innerHTML = withAds(htmlCards, activeCategory, activeLocality);
+    cards.innerHTML = withAds(htmlCards);
     bindPhotoFallbacks(cards);
   }
 
@@ -310,9 +355,9 @@ export async function loadListings() {
     const { data, error } = await supabase
       .from('cerca_listings')
       .select(
-        'id,title,category,locality,address,description,contact_phone,plan,starts_at,expires_at,latitude,longitude,photo_url,photo_urls,opening_hours,is_featured,created_by_admin'
+        'id,title,category,locality,address,description,contact_phone,plan,starts_at,expires_at,latitude,longitude,photo_url,photo_urls,opening_hours,created_by_admin'
       )
-      .order('is_featured', { ascending: false })
+      .order('created_at', { ascending: false })
       .order('starts_at', { ascending: false })
       .range(0, 499);
 
@@ -336,24 +381,6 @@ export async function loadListings() {
   refreshFiltered();
 }
 
-async function loadAppSettings() {
-  try {
-    const { data, error } = await supabase
-      .from('cerca_app_settings')
-      .select('*')
-      .eq('id', 1)
-      .maybeSingle();
-    if (!error && data) {
-      setAdRuntimeSettings(data);
-      if (data.hero_title && $('listingTitle') && activeTab === 'explore' && activeCategory === 'Todos') {
-        $('listingTitle').textContent = data.hero_title;
-      }
-    }
-  } catch {
-    // Table optional before migration
-  }
-}
-
 window.loadListings = loadListings;
 window.cercaGetContextListings = () => filtered;
 window.cercaGetActiveLocality = () => activeLocality;
@@ -366,14 +393,18 @@ window.openBusinessDetail = (id) => {
 
   const phoneDigits = String(item.contact_phone || '').replace(/[^0-9]/g, '');
   const telHref = String(item.contact_phone || '').trim();
-  const mapUrl = `https://www.openstreetmap.org/?mlat=${item.latitude || 37.8657}&mlon=${item.longitude || -0.7906}#map=17/${item.latitude || 37.8657}/${item.longitude || -0.7906}`;
+  const hasCoordinates = item.latitude != null && item.longitude != null &&
+    Number.isFinite(Number(item.latitude)) && Number.isFinite(Number(item.longitude));
+  const mapUrl = hasCoordinates
+    ? `https://www.openstreetmap.org/?mlat=${Number(item.latitude)}&mlon=${Number(item.longitude)}#map=17/${Number(item.latitude)}/${Number(item.longitude)}`
+    : `https://www.openstreetmap.org/search?query=${encodeURIComponent([item.address, item.locality].filter(Boolean).join(', '))}`;
 
   $('detailTitle').textContent = item.title;
   $('detailBody').innerHTML = `
     ${(Array.isArray(item.photo_urls) && item.photo_urls.length ? item.photo_urls : (item.photo_url ? [item.photo_url] : [])).slice(0, 3).length ? `<div class="detail-photo-gallery" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin-bottom:14px">${(Array.isArray(item.photo_urls) && item.photo_urls.length ? item.photo_urls : (item.photo_url ? [item.photo_url] : [])).slice(0, 3).map((url, index) => `<img data-photo-fallback data-fallback-class="detail-photo-fallback" data-fallback-icon="${esc(iconFor(item.category))}" src="${esc(url)}" alt="Foto ${index + 1} de ${esc(item.title)}" style="width:100%;height:116px;object-fit:cover;border-radius:12px" loading="lazy" decoding="async">`).join('')}</div>` : ''}
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       <span class="business-tag">${esc(item.category)}</span>
-      ${isSponsored(item) ? '<span class="ad-badge">★ Negocio destacado</span>' : '<span class="ad-badge" style="background:var(--primary-soft);color:var(--primary-dark)">✓ Ficha verificada</span>'}
+      <span class="ad-badge" style="background:var(--primary-soft);color:var(--primary-dark)">✓ Ficha verificada</span>
     </div>
     <p class="business-meta" style="font-size:14px;margin-bottom:8px">📍 ${esc([item.address, item.locality].filter(Boolean).join(', '))}</p>
     ${item.opening_hours ? `<p class="business-meta" style="font-size:14px;margin-bottom:8px">🕒 ${esc(item.opening_hours)}</p>` : ''}
@@ -400,7 +431,12 @@ window.openClaimModal = (prefill = {}) => {
     return;
   }
 
+  editingListingId = null;
+  editingPhotoUrls = [];
   $('adForm')?.reset();
+  $('adModalHeading').textContent = prefill.osm_id ? 'Reclamar ficha gratuita de negocio' : 'Publicar negocio gratis';
+  $('submitAdButton').textContent = 'Enviar ficha gratuita';
+  $('adPhotoPreview').textContent = 'No has seleccionado imágenes.';
   $('adTitle').value = prefill.title || '';
   if (prefill.category && [...$('category').options].some((o) => o.value === prefill.category)) {
     $('category').value = prefill.category;
@@ -492,32 +528,81 @@ async function loadMySubmittedListings() {
       blocked: '⏸ Pausada',
       expired: '⌛ Finalizada',
     };
-    box.innerHTML = data
-      .map(
-        (row) => `<div class="admin-row">
-          <strong>${esc(row.title)}</strong>
-          <span class="business-meta">${esc(row.locality)} · ${esc(row.category)} · ${labels[row.publication_status] || esc(row.publication_status)}</span>
-          ${row.rejection_reason ? `<span class="field-error">Motivo: ${esc(row.rejection_reason)}</span>` : ''}
-        </div>`
-      )
-      .join('');
+    box.innerHTML = data.map((row) => `<article class="admin-row">
+      <strong>${esc(row.title)}</strong>
+      <span class="business-meta">${esc(row.locality)} · ${esc(row.category)} · ${labels[row.publication_status] || esc(row.publication_status)}</span>
+      ${row.rejection_reason ? `<span class="field-error">Motivo: ${esc(row.rejection_reason)}</span>` : ''}
+      <div class="admin-actions">
+        <button type="button" data-edit-own="${esc(row.id)}">Editar ficha</button>
+        <button type="button" class="danger" data-delete-own="${esc(row.id)}">Eliminar</button>
+      </div>
+    </article>`).join('');
   } catch {
     box.innerHTML = '<p class="message">No se pudieron cargar tus fichas ahora mismo.</p>';
   }
 }
 
+async function openOwnerListingEdit(id) {
+  if (!currentUser || !currentConsent) return;
+  try {
+    const { data, error } = await supabase
+      .from('cerca_listings')
+      .select('id,title,category,locality,address,opening_hours,description,contact_phone,latitude,longitude,photo_url,photo_urls')
+      .eq('id', id)
+      .eq('owner_id', currentUser.id)
+      .single();
+    if (error) throw error;
+
+    editingListingId = data.id;
+    editingPhotoUrls = Array.isArray(data.photo_urls) && data.photo_urls.length
+      ? data.photo_urls.slice(0, 3)
+      : (data.photo_url ? [data.photo_url] : []);
+    $('adForm')?.reset();
+    $('adTitle').value = data.title || '';
+    $('category').value = data.category || 'Servicios';
+    $('locality').value = data.locality || '';
+    $('adAddress').value = data.address || '';
+    $('phone').value = data.contact_phone || '';
+    $('adHours').value = data.opening_hours || '';
+    $('description').value = data.description || '';
+    $('adLat').value = data.latitude ?? '';
+    $('adLon').value = data.longitude ?? '';
+    $('adOsmId').value = '';
+    $('adSource').value = 'own';
+    $('adPhotoPreview').textContent = editingPhotoUrls.length
+      ? `Se conservarán las ${editingPhotoUrls.length} fotografías actuales si no seleccionas otras.`
+      : 'Esta ficha todavía no tiene fotografías.';
+    $('adModalHeading').textContent = 'Editar mi ficha gratuita';
+    $('submitAdButton').textContent = 'Guardar cambios';
+    $('adMessage').hidden = true;
+    $('adModal')?.classList.add('show');
+  } catch (err) {
+    alert(err.message || 'No se pudo abrir la ficha para editarla.');
+  }
+}
+
 async function ensureConsent(user) {
+  // A prior acceptance is not enough after the legal documents have changed.
   const { data, error } = await supabase
     .from('cerca_user_consents')
     .select('id')
     .eq('user_id', user.id)
+    .eq('terms_version', TERMS_VERSION)
+    .eq('privacy_version', PRIVACY_VERSION)
     .order('accepted_at', { ascending: false })
     .limit(1)
     .maybeSingle();
   if (error) throw error;
   if (data) return true;
+
+  // Migrate signup metadata only when it explicitly records these exact versions.
   const meta = user.user_metadata || {};
-  if (meta.cerca_terms_accepted === true && meta.cerca_privacy_acknowledged === true) {
+  if (
+    meta.cerca_terms_accepted === true &&
+    meta.cerca_privacy_acknowledged === true &&
+    meta.cerca_terms_version === TERMS_VERSION &&
+    meta.cerca_privacy_version === PRIVACY_VERSION
+  ) {
     await storeConsent(user.id, false);
     return true;
   }
@@ -725,10 +810,10 @@ function wireAuthForms() {
       await refreshSession();
       $('authModal')?.classList.remove('show');
     } catch (err) {
-      alert(
-        err.message ||
-          'No se pudo eliminar la cuenta automáticamente. Escríbenos a cercadetiapp2026@gmail.com.'
-      );
+      const reason = String(err.message || '');
+      alert(reason.includes('owner_account_transfer_required')
+        ? 'La cuenta propietaria no puede eliminarse hasta transferir la titularidad del proyecto.'
+        : (err.message || 'No se pudo eliminar la cuenta. Contacta con cercadetiapp2026@gmail.com.'));
     }
   });
 }
@@ -796,8 +881,10 @@ function wireFreeBusinessForm() {
     }
 
     btn.disabled = true;
-    btn.textContent = 'Enviando ficha…';
+    btn.textContent = editingListingId ? 'Guardando cambios…' : 'Enviando ficha…';
     msg.hidden = true;
+    const uploadedPhotoPaths = [];
+    let listingSaved = false;
 
     try {
       let lat = $('adLat').value ? Number($('adLat').value) : null;
@@ -815,7 +902,7 @@ function wireFreeBusinessForm() {
 
       const photoFiles = [...($('adPhotos')?.files || [])];
       if (photoFiles.length > 3) throw new Error('Puedes adjuntar un máximo de 3 imágenes.');
-      const photoUrls = [];
+      const photoUrls = editingListingId && photoFiles.length === 0 ? [...editingPhotoUrls] : [];
       for (const file of photoFiles) {
         if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
           throw new Error('Las imágenes deben estar en formato JPG, PNG o WebP.');
@@ -829,6 +916,7 @@ function wireFreeBusinessForm() {
           .from('cerca-business-photos')
           .upload(filePath, file, { contentType: file.type, upsert: false });
         if (uploadError) throw uploadError;
+        uploadedPhotoPaths.push(filePath);
         photoUrls.push(supabase.storage.from('cerca-business-photos').getPublicUrl(filePath).data.publicUrl);
       }
 
@@ -849,25 +937,71 @@ function wireFreeBusinessForm() {
         source: $('adSource').value || 'own',
       };
 
-      const { error } = await supabase.rpc('cerca_submit_listing', {
-        p_listing: payload,
-        p_method: null,
-        p_reference_note: '',
-      });
-      if (error) throw error;
-
-      msg.textContent =
-        '¡Ficha gratuita recibida! El equipo la revisará muy pronto antes de publicarla.';
+      if (editingListingId) {
+        const previousPhotoUrls = [...editingPhotoUrls];
+        const { error } = await supabase
+          .from('cerca_listings')
+          .update({
+            title: payload.title,
+            category: payload.category,
+            locality: payload.locality,
+            address: payload.address,
+            opening_hours: payload.opening_hours,
+            description: payload.description,
+            contact_phone: payload.contact_phone,
+            photo_url: payload.photo_url,
+            photo_urls: payload.photo_urls,
+            latitude: payload.latitude,
+            longitude: payload.longitude,
+            publication_status: 'pending',
+            plan: 'directory_free',
+            price_cents: 0,
+            payment_status: 'not_required',
+            starts_at: null,
+            expires_at: null,
+            rejection_reason: null,
+          })
+          .eq('id', editingListingId)
+          .eq('owner_id', currentUser.id);
+        if (error) throw error;
+        listingSaved = true;
+        if (photoFiles.length > 0) {
+          const oldPaths = previousPhotoUrls.map(photoPathFromPublicUrl).filter(Boolean);
+          const newPaths = photoUrls.map(photoPathFromPublicUrl).filter(Boolean);
+          const obsolete = oldPaths.filter((path) => !newPaths.includes(path));
+          if (obsolete.length) {
+            const { error: cleanupError } = await supabase.storage.from('cerca-business-photos').remove(obsolete);
+            if (cleanupError) console.warn('No se pudieron retirar todas las fotos sustituidas:', cleanupError.message);
+          }
+        }
+        msg.textContent = 'Cambios enviados. La ficha volverá a revisión antes de publicarse.';
+        editingListingId = null;
+        editingPhotoUrls = [];
+      } else {
+        const { error } = await supabase.rpc('cerca_submit_listing', {
+          p_listing: payload,
+          p_method: null,
+          p_reference_note: '',
+        });
+        if (error) throw error;
+        listingSaved = true;
+        msg.textContent = '¡Ficha gratuita recibida! El equipo la revisará antes de publicarla.';
+      }
       msg.className = 'message ok';
       msg.hidden = false;
       $('adForm').reset();
+      if ($('adPhotoPreview')) $('adPhotoPreview').textContent = 'No has seleccionado imágenes.';
+      await loadMySubmittedListings();
     } catch (err) {
+      if (!listingSaved && uploadedPhotoPaths.length) {
+        await supabase.storage.from('cerca-business-photos').remove(uploadedPhotoPaths).catch(() => {});
+      }
       msg.textContent = err.message || 'No se pudo enviar la ficha. Inténtalo de nuevo.';
       msg.className = 'message error';
       msg.hidden = false;
     } finally {
       btn.disabled = false;
-      btn.textContent = 'Enviar ficha gratuita';
+      btn.textContent = editingListingId ? 'Guardar cambios' : 'Enviar ficha gratuita';
     }
   });
 }
@@ -908,6 +1042,43 @@ function wireNavigationAndFilters() {
           activeCategory === 'Todos' ? 'Negocios cerca de ti' : `${activeCategory} cerca de ti`;
       }
       refreshFiltered();
+      return;
+    }
+
+    const editOwnBtn = e.target.closest('[data-edit-own]');
+    if (editOwnBtn) {
+      openOwnerListingEdit(editOwnBtn.dataset.editOwn);
+      return;
+    }
+
+    const deleteOwnBtn = e.target.closest('[data-delete-own]');
+    if (deleteOwnBtn) {
+      if (!currentUser || !confirm('¿Eliminar definitivamente tu ficha de negocio?')) return;
+      (async () => {
+        try {
+          const { data: listing, error: readError } = await supabase
+            .from('cerca_listings')
+            .select('photo_url,photo_urls')
+            .eq('id', deleteOwnBtn.dataset.deleteOwn)
+            .eq('owner_id', currentUser.id)
+            .single();
+          if (readError) throw readError;
+          const { error: deleteError } = await supabase.from('cerca_listings')
+            .delete().eq('id', deleteOwnBtn.dataset.deleteOwn).eq('owner_id', currentUser.id);
+          if (deleteError) throw deleteError;
+          const urls = Array.isArray(listing.photo_urls) && listing.photo_urls.length
+            ? listing.photo_urls : (listing.photo_url ? [listing.photo_url] : []);
+          const paths = urls.map(photoPathFromPublicUrl).filter(Boolean);
+          if (paths.length) {
+            const { error: photoError } = await supabase.storage.from('cerca-business-photos').remove(paths);
+            if (photoError) console.warn('La ficha se eliminó, pero alguna fotografía no pudo retirarse:', photoError.message);
+          }
+          await loadMySubmittedListings();
+          await loadListings();
+        } catch (error) {
+          alert(error.message || 'No se pudo eliminar la ficha.');
+        }
+      })();
       return;
     }
 
@@ -965,26 +1136,15 @@ function wireNavigationAndFilters() {
     refreshFiltered();
   });
 
-  $('btnFeaturedFilter')?.addEventListener('click', () => {
-    activeTab = activeTab === 'featured' ? 'explore' : 'featured';
-    updateTabStates();
-    page = 0;
-    refreshFiltered();
-  });
-
-  // Explore / Featured tabs
+  // Main navigation tabs
   const updateTabStates = () => {
     document.querySelectorAll('[data-nav-tab]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.navTab === activeTab);
     });
-    $('btnFeaturedFilter')?.setAttribute('aria-pressed', String(activeTab === 'featured'));
     if ($('listingTitle')) {
-      $('listingTitle').textContent =
-        activeTab === 'featured'
-          ? 'Negocios destacados'
-          : activeCategory === 'Todos'
-            ? 'Negocios cerca de ti'
-            : `${activeCategory} cerca de ti`;
+      $('listingTitle').textContent = activeCategory === 'Todos'
+        ? 'Negocios cerca de ti'
+        : `${activeCategory} cerca de ti`;
     }
   };
 
@@ -1081,15 +1241,9 @@ function wireNavigationAndFilters() {
     $('menuPanel')?.classList.add('show');
   });
 
-  // Payment notice check
-  if (!PAYMENTS_ENABLED) {
-    document.querySelectorAll('[data-payments-only]').forEach((el) => {
-      el.hidden = true;
-    });
-  }
-
   window.cercaOnCookieChange = () => {
-    mountAdBanner('#adBanner', activeCategory, activeLocality);
+    mountAdBanner('#adBanner', 'top');
+    mountAdBanner('#adFooter', 'footer');
   };
 }
 
@@ -1106,13 +1260,12 @@ async function boot() {
   wireAuthForms();
   wireFreeBusinessForm();
   initCookieBanner();
-  initAIAssistant();
   initPWA();
   initMap();
 
   trackEvent('page_view');
 
-  await Promise.all([loadAppSettings(), loadActiveCampaigns(), refreshSession()]);
+  await refreshSession();
   await loadListings();
 
   supabase.auth.onAuthStateChange((event) => {
@@ -1122,8 +1275,6 @@ async function boot() {
     }
     setTimeout(() => refreshSession(), 120);
   });
-
-  window.openAIAssistant = openAIAssistant;
 }
 
 boot();
