@@ -734,6 +734,20 @@ function wireAuthForms() {
 }
 
 function wireFreeBusinessForm() {
+  $('adPhotos')?.addEventListener('change', () => {
+    const files = [...($('adPhotos').files || [])];
+    const preview = $('adPhotoPreview');
+    if (!preview) return;
+    if (files.length > 3) {
+      $('adPhotos').value = '';
+      preview.textContent = 'Puedes seleccionar un máximo de 3 imágenes.';
+      return;
+    }
+    preview.textContent = files.length
+      ? files.map((file) => file.name).join(' · ')
+      : 'No has seleccionado imágenes.';
+  });
+
   $('adForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const msg = $('adMessage');
@@ -783,8 +797,29 @@ function wireFreeBusinessForm() {
         }
       }
 
+      const photoFiles = [...($('adPhotos')?.files || [])];
+      if (photoFiles.length > 3) throw new Error('Puedes adjuntar un máximo de 3 imágenes.');
+      const photoUrls = [];
+      for (const file of photoFiles) {
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+          throw new Error('Las imágenes deben estar en formato JPG, PNG o WebP.');
+        }
+        if (file.size > 5 * 1024 * 1024) {
+          throw new Error(`La imagen "${file.name}" supera el máximo de 5 MB.`);
+        }
+        const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+        const filePath = `${currentUser.id}/listings/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+        const { error: uploadError } = await supabase.storage
+          .from('cerca-business-photos')
+          .upload(filePath, file, { contentType: file.type, upsert: false });
+        if (uploadError) throw uploadError;
+        photoUrls.push(supabase.storage.from('cerca-business-photos').getPublicUrl(filePath).data.publicUrl);
+      }
+
       const payload = {
         title,
+        photo_url: photoUrls[0] || '',
+        photo_urls: photoUrls,
         category: $('category').value,
         locality,
         address,
