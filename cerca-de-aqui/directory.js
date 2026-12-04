@@ -219,7 +219,8 @@ function renderFeatured() {
   bindPhotoFallbacks(host);
   host.querySelectorAll('[data-focus-map]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      if (focusMapListing(btn.dataset.focusMap)) $('localMap')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const item = ordered.find((row) => String(row.id) === String(btn.dataset.focusMap));
+      if (focusMapListing(btn.dataset.focusMap, item)) $('localMap')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
   });
 }
