@@ -1,14 +1,22 @@
-name: Validar Cerca de Ti · directorio de pago
+name: Validar Cerca de Ti · modelo gratuito
+
 on:
   push:
-    branches: [main, feature/monetizacion-cercadeti]
+    branches: [main, "final/free-model-adsense-android-dec2026"]
     paths:
       - "cerca-de-aqui/**"
-      - ".github/workflows/validate-cercadeti.yml"
+      - "tests/**"
+      - "package.json"
+      - "app/**"
+      - ".github/workflows/**"
   pull_request:
+    branches: [main]
     paths:
       - "cerca-de-aqui/**"
-      - ".github/workflows/validate-cercadeti.yml"
+      - "tests/**"
+      - "package.json"
+      - "app/**"
+      - ".github/workflows/**"
   workflow_dispatch:
 
 permissions:
@@ -19,131 +27,57 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - name: Comprobar todos los módulos JavaScript externos
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Comprobar sintaxis JavaScript
         run: npm run build
-      - name: Comprobar integración OpenStreetMap y Leaflet
+      - name: Verificar modelo gratuito, privacidad, PWA y Android
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          html = Path("cerca-de-aqui/index.html").read_text(encoding="utf-8")
-          mapjs = Path("cerca-de-aqui/map.js").read_text(encoding="utf-8")
-          directory = Path("cerca-de-aqui/directory.js").read_text(encoding="utf-8")
-          config = Path("cerca-de-aqui/app-config.js").read_text(encoding="utf-8")
-          checks = {
-              "sin iframe de Google Maps": "google.com/maps" not in html and 'id="googleLocalMap"' not in html,
-              "contenedor Leaflet presente": 'id="localMap"' in html,
-              "CSS de Leaflet": "leaflet@1.9.4/dist/leaflet.css" in html,
-              "JavaScript de Leaflet": "leaflet@1.9.4/dist/leaflet.js" in html,
-              "teselas gratuitas OSM sin CARTO ni clave": "tile.openstreetmap.org" in mapjs and "cartocdn.com" not in mapjs and "openstreetmap.org/copyright" in mapjs,
-              "consulta Overpass directa sin servidor Node": "overpass-api.de/api/interpreter" in mapjs and "/api/overpass" not in mapjs and "loadOsmPlaces" in mapjs,
-              "geocodificación Nominatim directa": "nominatim.openstreetmap.org/search" in mapjs and "/api/geocode" not in mapjs,
-              "mapa inicializado": "initMap();" in directory,
-              "selector de ciudad sin localidad impuesta": "DEFAULT_LOCALITY = ''" in config and 'id="localityInput"' in html and 'placeholder="Escribe una ciudad o código postal…"' in html,
-          }
-          for label, ok in checks.items():
-              print(("OK" if ok else "ERROR") + " - " + label)
-          if not all(checks.values()):
-              raise SystemExit("La integración del mapa no supera las comprobaciones.")
-          PY
-      - name: Comprobar aislamiento de datos y modelo de anuncios de pago
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          html = Path("cerca-de-aqui/index.html").read_text(encoding="utf-8")
-          directory = Path("cerca-de-aqui/directory.js").read_text(encoding="utf-8")
-          sql = Path("cerca-de-aqui/supabase/migrations/20261127130000_cerca_paid_ads_inventory.sql").read_text(encoding="utf-8")
-          checks = {
-              "panel usa autorización propia Cerca": "rpc('cerca_is_admin')" in directory,
-              "panel no consulta profiles": "from('profiles')" not in html,
-              "panel no consulta reports compartidos": "from('reports')" not in html,
-              "solo planes de pago": "plan in ('basic','standard','featured')" in sql,
-              "tarifas 4, 6 y 9 euros": "then 400" in sql and "then 600" in sql and "then 900" in sql,
-              "no permite fichas gratis": "directory_free" not in sql and "not_required" not in sql,
-              "requiere pago informado": "payment_report_not_pending" in sql and "payment_status='pending'" in sql,
-              "publicación solo con pago verificado": "payment_status='verified'" in sql,
-              "tabla de administradores aislada": "public.cerca_admins" not in sql and "cerca_private.is_admin()" in sql,
-              "sin cambios de políticas de CAJUMAV": "alter table public.profiles" not in sql.lower() and "alter table public.reports" not in sql.lower(),
-          }
-          for label, ok in checks.items():
-              print(("OK" if ok else "ERROR") + " - " + label)
-          if not all(checks.values()):
-              raise SystemExit("La migración o el aislamiento no superan las comprobaciones.")
-          PY
-      - name: Validar módulos del directorio y administración
-        run: |
-          node --check cerca-de-aqui/directory.js
-          node --check cerca-de-aqui/admin.js
-          python3 - <<'PY'
-          from pathlib import Path
-          html = Path("cerca-de-aqui/index.html").read_text(encoding="utf-8")
-          admin = Path("cerca-de-aqui/admin.js").read_text(encoding="utf-8")
-          directory = Path("cerca-de-aqui/directory.js").read_text(encoding="utf-8")
-          sql = Path("cerca-de-aqui/supabase/migrations/20261127150000_cerca_admin_catalogue_and_dashboard.sql").read_text(encoding="utf-8")
-          checks = {
-              "módulos JS enlazados": 'src="directory.js"' in html and 'src="admin.js"' in html,
-              "tarjetas con foto y acciones rápidas": "business-photo-wrap" in directory and "business-actions" in directory and 'data-track="call_click"' in directory and "wa.me/" in directory and 'data-track="whatsapp_click"' in directory,
-              "búsqueda por categoría y texto": "catMatch(row.x, activeCategory)" in directory and "parseSearch(queryText)" in directory and "scoreListing(x, parsed)" in directory,
-              "pines sincronizados con filtros": "setOwnMapListings(filtered)" in directory,
-              "creación directa solo admin": "cerca_admin_create_listing" in admin and "cerca_private.is_admin()" in sql,
-              "panel con estadísticas de usuarios": "cerca_admin_dashboard_stats" in admin and "registered_users" in sql,
-              "aprobación y rechazo": "cerca_admin_review_listing" in admin,
-              "edición, pausa, destacado y borrado": all(x in admin for x in ["cerca_admin_update_listing","cerca_admin_set_listing_status","cerca_admin_delete_listing"]),
-              "almacenamiento de fotos protegido": "cerca-business-photos" in sql and "cerca_photo_admin_insert" in sql,
-              "plan gratuito restringido a admin": "plan='admin' and price_cents=0 and created_by_admin=true" in sql,
-          }
-          for label, ok in checks.items():
-              print(("OK" if ok else "ERROR") + " - " + label)
-          if not all(checks.values()):
-              raise SystemExit("La nueva arquitectura no supera las comprobaciones.")
-          PY
-      - name: Validar planes PayPal recurrentes, publicidad y PWA
-        run: |
-          node --check cerca-de-aqui/ads.js
-          node --check cerca-de-aqui/ads-config.js
-          node --check cerca-de-aqui/paypal-config.js
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
+          import json, re
           root = Path("cerca-de-aqui")
-          plans = (root / "contrata.html").read_text(encoding="utf-8")
-          scripts = re.findall(r'<script type="module">(.*?)</script>', plans, re.S)
-          assert len(scripts) == 1, f"Se esperaba 1 módulo de contratación y se encontraron {len(scripts)}"
-          Path("/tmp/cerca-planes.mjs").write_text(scripts[0], encoding="utf-8")
-          PY
-          node --check /tmp/cerca-planes.mjs
-          python3 - <<'PY'
-          from pathlib import Path
-          root = Path("cerca-de-aqui")
-          plans = (root / "contrata.html").read_text(encoding="utf-8")
           app = (root / "index.html").read_text(encoding="utf-8")
-          config = (root / "paypal-config.js").read_text(encoding="utf-8")
+          config = (root / "app-config.js").read_text(encoding="utf-8")
+          ads_config = (root / "ads-config.js").read_text(encoding="utf-8")
           ads = (root / "ads.js").read_text(encoding="utf-8")
-          ad_config = (root / "ads-config.js").read_text(encoding="utf-8")
-          terms = (root / "terminos.html").read_text(encoding="utf-8")
+          directory = (root / "directory.js").read_text(encoding="utf-8")
+          admin = (root / "admin.js").read_text(encoding="utf-8")
+          mapjs = (root / "map.js").read_text(encoding="utf-8")
+          cookies = (root / "cookies-banner.js").read_text(encoding="utf-8")
           privacy = (root / "privacidad.html").read_text(encoding="utf-8")
-          app_config = (root / "app-config.js").read_text(encoding="utf-8")
+          legal = (root / "legal-config.js").read_text(encoding="utf-8")
+          sw = (root / "service-worker.js").read_text(encoding="utf-8")
           pwa = (root / "pwa.js").read_text(encoding="utf-8")
-          paypal = (root / "paypal-config.js").read_text(encoding="utf-8")
-          ad_config = (root / "ads-config.js").read_text(encoding="utf-8")
-          css = (root / "redesign.css").read_text(encoding="utf-8")
-          manifest = (root / "manifest.webmanifest").read_text(encoding="utf-8")
+          manifest = json.loads((root / "manifest.webmanifest").read_text(encoding="utf-8"))
+          migration = Path("cerca-de-aqui/supabase/migrations/20261204050000_cerca_free_directory_owner_management.sql").read_text(encoding="utf-8")
+          android = Path("app/src/main/java/com/cercadeaqui/app/MainActivity.java").read_text(encoding="utf-8")
           checks = {
-              "cobros desactivados": "PAYMENTS_ENABLED = false" in app_config and "PAYMENTS_ENABLED = false" in paypal,
-              "publicidad desactivada": "ADSENSE_ENABLED = false" in app_config and "DIRECT_CAMPAIGNS_ENABLED = false" in app_config,
-              "sin secretos PayPal en el cliente": "PAYPAL_CLIENT_SECRET" not in paypal,
-              "registro del service worker": "navigator.serviceWorker" in pwa and ".register('./service-worker.js" in pwa,
-              "manifest PWA con rutas relativas": '"start_url": "./index.html"' in manifest and '"scope": "./"' in manifest,
-              "iconos PWA disponibles": all((root / name).exists() for name in ["icon.svg","apple-touch-icon.png","pwa-192x192.png","pwa-512x512.png","pwa-maskable-512x512.png"]),
-              "nueva interfaz oscura y dorada": "#11110f" in css and "#d5ad55" in css,
-              "diseño responsive móvil": "@media(max-width:767px)" in css,
-              "documentos legales presentes": all((root / name).exists() for name in ["terminos.html","privacidad.html","cookies.html","aviso-legal.html"]),
+              "pagos y campañas directas desactivados": "PAYMENTS_ENABLED = false" in config and "DIRECT_CAMPAIGNS_ENABLED = false" in config,
+              "sin checkout, PayPal ni fichas premium en la interfaz": all(x not in app for x in ["campaignForm", "campPayment", "PayPal", "Ficha premium", "Destacados", "Anúnciate"]),
+              "alta y gestión de fichas gratuitas": all(x in directory for x in ["cerca_submit_listing", "data-edit-own", "data-delete-own", "publication_status: 'pending'"]),
+              "analítica desactivada": "function trackEvent() {" in directory and "cerca_track_event" not in directory,
+              "publicidad solo AdSense y apagada": "adsenseEnabled: false" in ads_config and "DIRECT_CAMPAIGNS_ENABLED" not in ads_config,
+              "AdSense exige señal TCF": "__tcfapi('addEventListener', 2" in ads and "tcString" in ads,
+              "no hay identificadores publicitarios inventados": "ca-pub-" not in ads_config and "adsenseClient: ''" in ads_config,
+              "fotos hasta tres y almacenamiento conectado": "adPhotos" in app and "cerca-business-photos" in directory and "photo_urls" in directory,
+              "selector sin ciudad impuesta": "DEFAULT_LOCALITY = ''" in config and 'id="localityInput"' in app,
+              "sin coordenadas fijas de Pilar": "37.8657" not in directory + mapjs + admin and "-0.7906" not in directory + mapjs + admin,
+              "políticas RLS gratuitas y edición propia": "cerca_owner_updates_own_listings" in migration and "cerca_owner_deletes_own_listings" in migration and "plan = 'directory_free'" in migration,
+              "tablas históricas de pago conservadas pero bloqueadas": "revoke all on table public.cerca_payment_reports" in migration and "drop table" not in migration.lower(),
+              "fotos con aviso de difusión pública": "depósito público" in app and "aunque la ficha aún esté pendiente" in privacy,
+              "datos legales no inventados": "PENDIENTE:" in legal and "cercadetiapp2026@gmail.com" in legal,
+              "PWA usa la misma versión de caché": re.search(r"VERSION = '([^']+)'", sw).group(1) in pwa,
+              "manifest PWA standalone": manifest["display"] == "standalone" and manifest["scope"].startswith("./"),
+              "APK Android con permisos y selector de fotos": "onShowFileChooser" in android and "onGeolocationPermissionsShowPrompt" in android and "MIXED_CONTENT_NEVER_ALLOW" in android,
           }
           for label, ok in checks.items():
               print(("OK" if ok else "ERROR") + " - " + label)
           if not all(checks.values()):
-              raise SystemExit("La configuración desactivada y PWA no superan las comprobaciones.")
+              raise SystemExit("La validación de producto ha fallado.")
           PY
-      - name: Comprobar enlaces internos
+      - name: Comprobar enlaces internos y recursos
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -152,15 +86,17 @@ jobs:
               def __init__(self):
                   super().__init__(); self.hrefs=[]
               def handle_starttag(self, tag, attrs):
-                  if tag == "a":
-                      href = dict(attrs).get("href","")
-                      if href and not href.startswith(("http://","https://","mailto:","tel:","#","javascript:")):
-                          self.hrefs.append(href.split("#",1)[0].split("?",1)[0])
+                  attrs=dict(attrs)
+                  value=attrs.get("href") or attrs.get("src") or ""
+                  if value and tag in ("a","script","link","img") and not value.startswith(("http://","https://","mailto:","tel:","#","data:","javascript:")):
+                      self.hrefs.append(value.split("#",1)[0].split("?",1)[0])
           root=Path("cerca-de-aqui")
           for page in root.glob("*.html"):
-              p=Links(); p.feed(page.read_text(encoding="utf-8"))
-              for href in p.hrefs:
-                  if href and not (page.parent / href).exists():
-                      raise SystemExit(f"Enlace roto: {page} -> {href}")
-          print("Enlaces internos correctos")
+              parser=Links(); parser.feed(page.read_text(encoding="utf-8"))
+              for ref in parser.hrefs:
+                  if ref and not (page.parent / ref).exists():
+                      raise SystemExit(f"Recurso/enlace roto: {page} -> {ref}")
+          for icon in ["icon.svg","apple-touch-icon.png","pwa-192x192.png","pwa-512x512.png","pwa-maskable-512x512.png"]:
+              if not (root/icon).is_file(): raise SystemExit(f"Falta icono PWA: {icon}")
+          print("OK - Enlaces, scripts, estilos e iconos")
           PY
