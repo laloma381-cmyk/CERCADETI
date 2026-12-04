@@ -126,11 +126,10 @@ export function openPoiSheet(data) {
 
   if (data.type === 'own') {
     const item = data.item;
-    const isFeat = false;
     badge.className = 'ad-badge';
-    badge.style.background = isFeat ? 'var(--accent-soft)' : 'var(--primary-soft)';
-    badge.style.color = isFeat ? 'var(--accent-ink)' : 'var(--primary-dark)';
-    badge.textContent = isFeat ? '⭐ Destacado · Ficha verificada' : '✓ Negocio en Cerca de Ti';
+    badge.style.background = 'var(--primary-soft)';
+    badge.style.color = 'var(--primary-dark)';
+    badge.textContent = '✓ Negocio en Cerca de Ti';
     title.textContent = item.title;
     const st = isOpenNow(item.opening_hours);
     const openStr = st === true ? ' · Abierto ahora' : st === false ? ' · Cerrado' : '';
@@ -192,12 +191,11 @@ function renderOwnMarkers() {
   for (const item of currentOwnListings) {
     if (item.latitude == null || item.longitude == null) continue;
     if (!matchesMapFilter(item.category)) continue;
-    const isFeat = false;
     const marker = window.L.marker([Number(item.latitude), Number(item.longitude)], {
-      zIndexOffset: isFeat ? 900 : 600,
+      zIndexOffset: 600,
       icon: window.L.divIcon({
         className: 'cerca-marker',
-        html: `<div class="cerca-pin ${isFeat ? 'featured' : 'own'}"><span>${isFeat ? '★' : '📍'}</span></div>`,
+        html: `<div class="cerca-pin own"><span>📍</span></div>`,
         iconSize: [36, 42],
         iconAnchor: [18, 40],
       }),
