@@ -820,10 +820,8 @@ function wireAuthForms() {
       $('authMessage').textContent = 'Contraseña actualizada correctamente. Ya puedes iniciar sesión con la nueva contraseña.';
       $('authMessage').className = 'message ok';
       $('authMessage').hidden = false;
+      await supabase.auth.signOut();
       await refreshSession();
-      $('recoveryForm').hidden = true;
-      $('authForm').hidden = false;
-      $('authActions').hidden = false;
     } catch (error) {
       $('authMessage').textContent = `No se pudo cambiar la contraseña: ${error.message || 'el enlace puede haber caducado; solicita otro'}`;
       $('authMessage').className = 'message error';
