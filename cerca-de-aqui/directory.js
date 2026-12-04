@@ -358,14 +358,15 @@ export async function loadListings() {
     const { data, error } = await supabase
       .from('cerca_listings')
       .select(
-        'id,title,category,locality,address,description,contact_phone,plan,starts_at,expires_at,latitude,longitude,photo_url,photo_urls,opening_hours,created_by_admin'
+        'id,title,category,locality,address,description,contact_phone,plan,starts_at,expires_at,latitude,longitude,photo_url,photo_urls,opening_hours,created_by_admin,publication_status'
       )
+      .eq('publication_status', 'published')
       .order('created_at', { ascending: false })
       .order('starts_at', { ascending: false })
       .range(0, 499);
 
     if (error) throw error;
-    listings = (data || []).filter(isActiveDate);
+    listings = (data || []).filter((item) => item.publication_status === 'published' && isActiveDate(item));
     try {
       localStorage.setItem(RECENT_CACHE_KEY, JSON.stringify(listings.slice(0, 80)));
     } catch {
@@ -375,7 +376,7 @@ export async function loadListings() {
     console.error('Cerca de Ti · error cargando el directorio:', err);
     try {
       const cached = localStorage.getItem(RECENT_CACHE_KEY);
-      listings = cached ? JSON.parse(cached) : [];
+      listings = cached ? JSON.parse(cached).filter((item) => item.publication_status === 'published' && isActiveDate(item)) : [];
     } catch {
       listings = [];
     }
