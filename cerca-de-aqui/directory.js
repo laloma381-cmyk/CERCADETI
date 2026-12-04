@@ -24,7 +24,6 @@ import {
   initMap,
   setOwnMapListings,
 } from './map.js';
-import { initAIAssistant, openAIAssistant } from './ai-assistant.js';
 import { initCookieBanner } from './cookies-banner.js';
 import { initPWA } from './pwa.js';
 
@@ -1150,7 +1149,6 @@ async function boot() {
   wireAuthForms();
   wireFreeBusinessForm();
   initCookieBanner();
-  initAIAssistant();
   initPWA();
   initMap();
 
@@ -1166,8 +1164,6 @@ async function boot() {
     }
     setTimeout(() => refreshSession(), 120);
   });
-
-  window.openAIAssistant = openAIAssistant;
 }
 
 boot();
