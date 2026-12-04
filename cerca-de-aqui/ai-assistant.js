@@ -56,7 +56,14 @@ async function sendMessage(rawPrompt) {
     const locality = window.cercaGetActiveLocality?.() || 'Pilar de la Horadada';
     const category = window.cercaGetActiveCategory?.() || 'Todos';
 
-    const res = await fetch('/api/ai-assistant', {
+    const configuredApi = String(window.CERCA_API_BASE || '').trim();
+    if (!configuredApi && window.location.hostname.endsWith('github.io')) {
+      throw new Error('El asistente de IA todavía no está conectado en esta versión. El directorio, las búsquedas y el mapa siguen disponibles.');
+    }
+    const endpoint = configuredApi
+      ? new URL('/api/ai-assistant', configuredApi).toString()
+      : '/api/ai-assistant';
+    const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -78,7 +85,7 @@ async function sendMessage(rawPrompt) {
     history.push({ role: 'assistant', text: data.reply });
   } catch (err) {
     if (loadingEl) {
-      loadingEl.textContent = err.message || 'El asistente no está disponible en este momento.';
+      loadingEl.textContent = err.message?.includes('API') ? 'El asistente no está disponible en este momento.' : (err.message || 'El asistente no está disponible en este momento.');
     }
   } finally {
     busy = false;

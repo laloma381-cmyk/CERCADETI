@@ -1,30 +1,32 @@
 {
-  "id": "/",
+  "id": "./",
   "name": "Cerca de Ti, para Ti",
   "short_name": "Cerca de Ti",
   "description": "Directorio gratuito de comercios, servicios y lugares cercanos en España.",
   "lang": "es-ES",
-  "start_url": "/index.html",
-  "scope": "/",
+  "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "prefer_related_applications": false,
   "orientation": "portrait-primary",
   "background_color": "#FBF7F0",
   "theme_color": "#0E7C86",
   "icons": [
     {
-      "src": "/pwa-192x192.png",
+      "src": "./pwa-192x192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/pwa-512x512.png",
+      "src": "./pwa-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/pwa-maskable-512x512.png",
+      "src": "./pwa-maskable-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

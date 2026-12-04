@@ -115,7 +115,8 @@ async function loadAdminListings() {
 
   const { data, error } = await query;
   if (error) {
-    box.textContent = 'Error cargando negocios: ' + error.message;
+    console.error('Cerca de Ti · carga del gestor:', error);
+    box.textContent = 'No se han podido cargar los negocios. Actualiza la página e inténtalo de nuevo.';
     return;
   }
 

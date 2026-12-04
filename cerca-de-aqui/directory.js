@@ -46,6 +46,20 @@ const esc = (v) =>
     "'": '&#39;',
   }[c]));
 
+function bindPhotoFallbacks(root = document) {
+  root.querySelectorAll('img[data-photo-fallback]').forEach((img) => {
+    if (img.dataset.fallbackBound) return;
+    img.dataset.fallbackBound = '1';
+    img.addEventListener('error', () => {
+      const fallback = document.createElement('div');
+      fallback.className = img.dataset.fallbackClass || 'business-photo business-fallback';
+      fallback.setAttribute('aria-label', 'Imagen no disponible');
+      fallback.textContent = img.dataset.fallbackIcon || '🏪';
+      img.replaceWith(fallback);
+    }, { once: true });
+  });
+}
+
 const RECENT_CACHE_KEY = 'cerca_recent_listings_v2';
 const THEME_STORAGE_KEY = 'cerca_theme_v2';
 const PAGE_SIZE = 20;
@@ -244,7 +258,7 @@ function renderListings() {
             : '';
       const distText = x._d != null ? ` · <strong>${esc(fmtDistance(x._d))}</strong>` : '';
       const photo = x.photo_url
-        ? `<img class="business-photo" src="${esc(x.photo_url)}" alt="Foto de ${esc(x.title)}" loading="lazy">`
+        ? `<img class="business-photo" data-photo-fallback data-fallback-icon="${esc(iconFor(x.category))}" src="${esc(x.photo_url)}" alt="Foto de ${esc(x.title)}" loading="lazy" decoding="async">`
         : `<div class="business-photo business-fallback" aria-hidden="true">${iconFor(x.category)}</div>`;
       const ribbon = sponsored
         ? `<span class="business-ribbon sponsored">★ Destacado</span>`
@@ -270,6 +284,7 @@ function renderListings() {
     });
 
     cards.innerHTML = withAds(htmlCards, activeCategory, activeLocality);
+    bindPhotoFallbacks(cards);
   }
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -345,7 +360,7 @@ window.openBusinessDetail = (id) => {
 
   $('detailTitle').textContent = item.title;
   $('detailBody').innerHTML = `
-    ${item.photo_url ? `<img src="${esc(item.photo_url)}" alt="${esc(item.title)}" style="width:100%;max-height:220px;object-fit:cover;border-radius:14px;margin-bottom:12px">` : ''}
+    ${item.photo_url ? `<img data-photo-fallback data-fallback-class="detail-photo-fallback" data-fallback-icon="${esc(iconFor(item.category))}" src="${esc(item.photo_url)}" alt="Foto de ${esc(item.title)}" class="detail-photo" loading="lazy" decoding="async">` : ''}
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       <span class="business-tag">${esc(item.category)}</span>
       ${isSponsored(item) ? '<span class="ad-badge">★ Negocio destacado</span>' : '<span class="ad-badge" style="background:var(--primary-soft);color:var(--primary-dark)">✓ Ficha verificada</span>'}
@@ -359,6 +374,7 @@ window.openBusinessDetail = (id) => {
       <a class="btn btn-outline" href="${mapUrl}" target="_blank" rel="noopener noreferrer">🗺️ Ver en mapa</a>
     </div>
   `;
+  bindPhotoFallbacks($('detailBody'));
   $('detailPanel')?.classList.add('show');
 };
 

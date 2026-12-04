@@ -2,7 +2,7 @@ export const PAYMENTS_ENABLED = false;
 export const ADSENSE_ENABLED = false;
 export const DIRECT_CAMPAIGNS_ENABLED = false;
 
-export const APP_VERSION = '2.0.0';
+export const APP_VERSION = '2.1.0';
 export const TERMS_VERSION = '2026-12-03-v1';
 export const PRIVACY_VERSION = '2026-12-03-v1';
 
