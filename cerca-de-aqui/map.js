@@ -574,18 +574,13 @@ export function initMap() {
   $('closePoiSheetBtn')?.addEventListener('click', closePoiSheet);
   $('mapOpenFullBtn')?.addEventListener('click', () => {
     const container = localMap.getContainer();
-    if (container.requestFullscreen) {
-      container.requestFullscreen().then(() => {
-        requestAnimationFrame(() => localMap?.invalidateSize({ pan: false }));
-      }).catch(() => setMapStatus('No se pudo abrir el mapa a pantalla completa en este navegador.'));
+    if (!container.requestFullscreen) {
+      setMapStatus('La pantalla completa no está disponible en este navegador. El mapa satélite sigue activo.');
       return;
     }
-    const c = localMap.getCenter();
-    window.open(
-      `https://www.openstreetmap.org/?mlat=${c.lat}&mlon=${c.lng}#map=${localMap.getZoom()}/${c.lat}/${c.lng}`,
-      '_blank',
-      'noopener,noreferrer'
-    );
+    container.requestFullscreen().then(() => {
+      requestAnimationFrame(() => localMap?.invalidateSize({ pan: false }));
+    }).catch(() => setMapStatus('No se pudo abrir el mapa a pantalla completa en este navegador.'));
   });
   document.addEventListener('fullscreenchange', () => {
     requestAnimationFrame(() => localMap?.invalidateSize({ pan: false }));
