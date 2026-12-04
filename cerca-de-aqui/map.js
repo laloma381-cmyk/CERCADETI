@@ -511,7 +511,7 @@ export function initMap() {
     }
   ).addTo(localMap);
   const labelTiles = L.tileLayer(
-    'https://tiles.maps.eox.at/wmts/1.0.0/overlay_3857/default/g/{z}/{y}/{x}.jpg',
+    'https://tiles.maps.eox.at/wmts/1.0.0/overlay_base_3857/default/g/{z}/{y}/{x}.png',
     {
       maxZoom: 18,
       opacity: 0.96,
