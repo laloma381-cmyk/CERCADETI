@@ -1,4 +1,4 @@
-const VERSION = '20261204-12';
+const VERSION = '20261204-13';
 const CACHE = `cerca-de-ti-shell-${VERSION}`;
 const TILE_CACHE = 'cerca-de-ti-tiles-v3';
 const APP_SCOPE = self.registration.scope;
@@ -76,7 +76,8 @@ self.addEventListener('fetch', (event) => {
       (url.pathname.startsWith(apiPath) || url.pathname.startsWith(downloadPath))) return;
 
   // Map tiles: return a cached tile immediately and refresh it in the background.
-  if (url.hostname.includes('basemaps.cartocdn.com') ||
+  if (url.hostname === 'tiles.openfreemap.org' ||
+      url.hostname.includes('basemaps.cartocdn.com') ||
       url.hostname === 'tile.openstreetmap.org' ||
       url.hostname.endsWith('.tile.openstreetmap.org') ||
       url.hostname === 'tile.openstreetmap.de' ||
