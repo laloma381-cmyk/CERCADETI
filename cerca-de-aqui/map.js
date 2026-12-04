@@ -192,13 +192,16 @@ function renderOwnMarkers() {
   for (const item of currentOwnListings) {
     if (item.latitude == null || item.longitude == null) continue;
     if (!matchesMapFilter(item.category)) continue;
+    const featured = item.created_by_admin === true || item.plan === 'admin';
     const marker = window.L.marker([Number(item.latitude), Number(item.longitude)], {
-      zIndexOffset: 600,
+      zIndexOffset: featured ? 1100 : 600,
       icon: window.L.divIcon({
-        className: 'cerca-marker',
-        html: `<div class="cerca-pin own"><span>📍</span></div>`,
-        iconSize: [36, 42],
-        iconAnchor: [18, 40],
+        className: featured ? 'cerca-marker featured-marker' : 'cerca-marker',
+        html: featured
+          ? `<div class="cerca-pin own featured"><span>★</span></div>`
+          : `<div class="cerca-pin own"><span>📍</span></div>`,
+        iconSize: featured ? [42, 48] : [36, 42],
+        iconAnchor: featured ? [21, 46] : [18, 40],
       }),
     });
     marker.on('click', () => openPoiSheet({ type: 'own', item }));
@@ -255,6 +258,15 @@ async function geocodeMissingOwnListingCoordinates() {
   } finally {
     ownGeocodeRunning = false;
   }
+}
+
+export function focusMapListing(id) {
+  const item = currentOwnListings.find((row) => String(row.id) === String(id));
+  if (!item || item.latitude == null || item.longitude == null || !localMap) return false;
+  localMap.setView([Number(item.latitude), Number(item.longitude)], Math.max(16, localMap.getZoom()), { animate: true });
+  requestAnimationFrame(() => localMap?.invalidateSize({ pan: false }));
+  openPoiSheet({ type: 'own', item });
+  return true;
 }
 
 export function setMapSearchQuery(query = '') {
@@ -482,24 +494,39 @@ export function initMap() {
   }).setView(DEFAULT_CENTER, 5);
   window.cercaMap = localMap;
 
-  // OpenStreetMap standard tiles: no API key, no branded watermark.
-  const osmTiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
-  }).addTo(localMap);
+  // Vista satélite híbrida sin clave: EOxCloudless 2016 (CC BY 4.0)
+  // y capa transparente de calles, límites y topónimos de OpenStreetMap/EOX.
+  // El mosaico 2016 se elige expresamente por su licencia CC BY 4.0,
+  // compatible con el posible uso comercial futuro de Cerca de Ti.
+  const satelliteTiles = L.tileLayer(
+    'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg',
+    {
+      maxZoom: 19,
+      maxNativeZoom: 14,
+      attribution: '<a href="https://cloudless.eox.at/" target="_blank" rel="noopener">EOxCloudless</a> by EOX IT Services GmbH (modified Copernicus Sentinel data 2016) · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
+    }
+  ).addTo(localMap);
+  const labelTiles = L.tileLayer(
+    'https://tiles.maps.eox.at/wmts/1.0.0/overlay_3857/default/g/{z}/{y}/{x}.jpg',
+    {
+      maxZoom: 18,
+      opacity: 0.96,
+      attribution: 'Overlay rendering © <a href="https://eox.at/" target="_blank" rel="noopener">EOX</a>',
+    }
+  ).addTo(localMap);
   let tileErrors = 0;
   let usingTileFallback = false;
-  osmTiles.on('tileerror', () => {
+  satelliteTiles.on('tileerror', () => {
     tileErrors += 1;
-    if (tileErrors >= 3 && !usingTileFallback) {
+    if (tileErrors >= 4 && !usingTileFallback) {
       usingTileFallback = true;
-      localMap.removeLayer(osmTiles);
-      L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
+      localMap.removeLayer(satelliteTiles);
+      localMap.removeLayer(labelTiles);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
       }).addTo(localMap);
-      setMapStatus('Usando el proveedor cartográfico alternativo de OpenStreetMap.');
+      setMapStatus('La imagen satélite no está disponible ahora. Se muestra el mapa de calles como alternativa.');
     }
   });
 
