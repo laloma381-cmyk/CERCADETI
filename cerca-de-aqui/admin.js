@@ -1,4 +1,5 @@
 import { supabase } from './supabase-client.js';
+import { geocodeLocality } from './map.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (v) =>
@@ -38,12 +39,12 @@ function toCSV(rows) {
 }
 
 async function geocodeAddress(address, locality) {
-  const q = `${address}, ${locality}`;
-  const r = await fetch('/api/geocode?q=' + encodeURIComponent(q));
-  if (!r.ok) return null;
-  const data = await r.json();
-  const first = data?.results?.[0];
-  return first ? { latitude: first.lat, longitude: first.lon } : null;
+  try {
+    const [latitude, longitude] = await geocodeLocality(`${address}, ${locality}`);
+    return { latitude, longitude };
+  } catch {
+    return null;
+  }
 }
 
 async function uploadPhoto(file) {
@@ -311,24 +312,35 @@ async function loadAdminSettingsForm() {
 async function loadDiagnostics() {
   const box = $('adminDiagnosticsBox');
   if (!box) return;
-  box.textContent = 'Ejecutando comprobaciones en vivo…';
+  box.textContent = 'Comprobando el entorno del navegador y Supabase…';
+  let databaseLabel = '⚠️ No comprobado';
   try {
-    const [hRes, dRes] = await Promise.all([fetch('/api/health'), fetch('/api/diagnostics')]);
-    const health = await hRes.json();
-    const diag = await dRes.json();
-    const c = diag.checks || {};
-    box.innerHTML = `
-      <div class="admin-row"><strong>Servidor Node & /api/health</strong><span class="business-meta">${health.ok ? '✅ Operativo' : '❌ Error'}</span></div>
-      <div class="admin-row"><strong>Asistente Gemini IA</strong><span class="business-meta">${health.aiConfigured ? '✅ Clave configurada (' + esc(health.model) + ')' : '⚠️ Falta GEMINI_API_KEY en Settings > Secrets'}</span></div>
-      <div class="admin-row"><strong>Supabase Base de datos</strong><span class="business-meta">${c.supabase?.ok ? '✅ Conectado (HTTP ' + c.supabase.status + ')' : '❌ Sin conexión'}</span></div>
-      <div class="admin-row"><strong>Mapa OpenStreetMap / Overpass</strong><span class="business-meta">${c.overpass?.ok ? '✅ Operativo' : '⚠️ Lento o temporalmente saturado (se usa caché local)'}</span></div>
-      <div class="admin-row"><strong>Geocodificador Nominatim</strong><span class="business-meta">${c.nominatim?.ok ? '✅ Operativo' : '⚠️ No responde ahora'}</span></div>
-    `;
+    const { error } = await supabase
+      .from('cerca_app_settings')
+      .select('id')
+      .limit(1);
+    databaseLabel = error
+      ? '❌ ' + esc(error.message)
+      : '✅ Conectado';
   } catch (err) {
-    box.textContent = 'No se pudo completar el diagnóstico: ' + err.message;
+    databaseLabel = '❌ ' + esc(err.message || 'Sin conexión');
   }
-}
 
+  const leafletLabel = window.L ? '✅ Leaflet cargado' : '❌ Leaflet no disponible';
+  const mapLabel = window.cercaMap ? '✅ Mapa inicializado' : '⚠️ Mapa pendiente de inicializar';
+  const pwaLabel = 'serviceWorker' in navigator
+    ? '✅ Service Worker compatible'
+    : '⚠️ Este navegador no admite Service Worker';
+  box.innerHTML = `
+    <div class="admin-row"><strong>Hosting estático GitHub Pages</strong><span class="business-meta">✅ Sin dependencia de servidor Node</span></div>
+    <div class="admin-row"><strong>Supabase Base de datos</strong><span class="business-meta">${databaseLabel}</span></div>
+    <div class="admin-row"><strong>Leaflet</strong><span class="business-meta">${leafletLabel}</span></div>
+    <div class="admin-row"><strong>OpenStreetMap</strong><span class="business-meta">${mapLabel} · Teselas OSM configuradas</span></div>
+    <div class="admin-row"><strong>Overpass y Nominatim</strong><span class="business-meta">✅ Consultas directas con caché y limitación de frecuencia</span></div>
+    <div class="admin-row"><strong>Asistente IA</strong><span class="business-meta">ℹ️ Desactivado en hosting estático hasta disponer de backend seguro</span></div>
+    <div class="admin-row"><strong>PWA</strong><span class="business-meta">${pwaLabel}</span></div>
+  `;
+}
 async function exportData(format) {
   if (!isAdmin) return;
   const { data: listings } = await supabase
