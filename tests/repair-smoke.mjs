@@ -82,3 +82,5 @@ try {
 }
 
 // Responsive smoke test revision: 2026-12-04.
+
+// Final smoke test version aligned with the repaired service worker.
