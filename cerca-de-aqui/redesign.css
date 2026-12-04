@@ -1803,3 +1803,15 @@ html,body{background:#11110f;color:#f7f1df}
  .bottom-nav{background:#171612}
  .panel{padding:10px}.panel-card{max-height:92dvh;border-radius:19px}
 }
+
+
+/* Selector de imágenes de la ficha gratuita */
+.photo-preview {
+  margin: 6px 0 14px;
+  padding: 10px 12px;
+  border: 1px dashed rgba(213, 173, 85, .45);
+  border-radius: 12px;
+  color: var(--muted, #a9a69d);
+  font-size: .82rem;
+  overflow-wrap: anywhere;
+}
