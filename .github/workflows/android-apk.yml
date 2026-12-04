@@ -1,3 +1,4 @@
+# Compilación Android de Cerca de Ti — disparador de compilación verificado
 name: Build Cerca de Ti Android APK
 
 on:
