@@ -260,9 +260,13 @@ async function geocodeMissingOwnListingCoordinates() {
   }
 }
 
-export function focusMapListing(id) {
-  const item = currentOwnListings.find((row) => String(row.id) === String(id));
+export function focusMapListing(id, itemOverride = null) {
+  const item = currentOwnListings.find((row) => String(row.id) === String(id)) || itemOverride;
   if (!item || item.latitude == null || item.longitude == null || !localMap) return false;
+  if (!currentOwnListings.some((row) => String(row.id) === String(id))) {
+    currentOwnListings.push(item);
+    renderOwnMarkers();
+  }
   localMap.setView([Number(item.latitude), Number(item.longitude)], Math.max(16, localMap.getZoom()), { animate: true });
   requestAnimationFrame(() => localMap?.invalidateSize({ pan: false }));
   openPoiSheet({ type: 'own', item });
@@ -503,7 +507,7 @@ export function initMap() {
     {
       maxZoom: 19,
       maxNativeZoom: 14,
-      attribution: '<a href="https://cloudless.eox.at/" target="_blank" rel="noopener">EOxCloudless</a> by EOX IT Services GmbH (modified Copernicus Sentinel data 2016) · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
+      attribution: '<a href="https://cloudless.eox.at/" target="_blank" rel="noopener">EOxCloudless</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017) · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
     }
   ).addTo(localMap);
   const labelTiles = L.tileLayer(
@@ -511,7 +515,7 @@ export function initMap() {
     {
       maxZoom: 18,
       opacity: 0.96,
-      attribution: 'Overlay rendering © <a href="https://eox.at/" target="_blank" rel="noopener">EOX</a>',
+      attribution: 'Overlay { Data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, Rendering © <a href="https://eox.at/" target="_blank" rel="noopener">EOX</a> and MapServer }',
     }
   ).addTo(localMap);
   let tileErrors = 0;
