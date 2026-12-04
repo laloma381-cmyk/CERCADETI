@@ -117,6 +117,8 @@ jobs:
           advertise = (root / "anunciate.html").read_text(encoding="utf-8")
           index = (root / "index.html").read_text(encoding="utf-8")
           pwa = (root / "pwa.js").read_text(encoding="utf-8")
+          sw = (root / "service-worker.js").read_text(encoding="utf-8")
+          manifest = (root / "manifest.webmanifest").read_text(encoding="utf-8")
           styles = (root / "redesign.css").read_text(encoding="utf-8")
           checks = {
               "pagos desactivados en la aplicación": "export const PAYMENTS_ENABLED = false;" in app,
@@ -128,7 +130,9 @@ jobs:
               "contratación informa que no hay cobros": "Actualmente no cobramos suscripciones ni cuotas" in contracts,
               "página de anunciantes informa de la pausa": "temporalmente desactivadas" in advertise and "no se aceptan solicitudes de publicidad ni se realizan cobros" in advertise,
               "accesos públicos a anuncios ocultos": 'href="anunciate.html" hidden' in index,
-              "PWA instalable y service worker": (root / "manifest.webmanifest").exists() and (root / "icon.svg").exists() and "navigator.serviceWorker" in pwa and ".register('./service-worker.js" in pwa,
+              "PWA instalable con rutas relativas": (root / "manifest.webmanifest").exists() and (root / "icon.svg").exists() and '"start_url": "./index.html"' in manifest and '"scope": "./"' in manifest and '"src": "./pwa-192x192.png"' in manifest,
+              "Service Worker limitado a la carpeta de la app": "self.registration.scope" in sw and "new URL('index.html', SCOPE_URL)" in sw and "cerca-tiles" not in sw and "basemaps.cartocdn.com" not in sw,
+              "registro del Service Worker relativo": "navigator.serviceWorker" in pwa and ".register(new URL('./service-worker.js', import.meta.url)" in pwa,
               "breakpoint móvil de 768 px": "@media(max-width:767px)" in styles,
           }
           for label, ok in checks.items():
