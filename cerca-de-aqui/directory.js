@@ -3,6 +3,7 @@ import {
   APP_VERSION,
   CATEGORIES,
   DEFAULT_RADIUS_KM,
+  DEFAULT_LOCALITY,
   EMPTY_QUICK_ACCESS,
   PRIVACY_VERSION,
   TERMS_VERSION,
@@ -1314,6 +1315,7 @@ function wireNavigationAndFilters() {
     msg.textContent = 'Buscando esa localidad…';
     try {
       const center = await centerMapOnPlace(chosenPlace, activeRadiusKm);
+      try { localStorage.setItem('cerca_map_locality_v1', chosenPlace); } catch { /* almacenamiento opcional */ }
       activeLocality = await reverseGeocode(center[0], center[1]).catch(() => chosenPlace);
       userPos = { lat: center[0], lon: center[1] };
       nearMeOnly = true;
@@ -1389,6 +1391,31 @@ async function boot() {
   });
   await refreshSession();
   await loadListings();
+
+  // Zona inicial solicitada para la primera visita; las siguientes respetan la zona guardada.
+  const mapParams = new URLSearchParams(window.location.search);
+  let firstMapPlace = mapParams.get('lugar') || '';
+  try { firstMapPlace = firstMapPlace || localStorage.getItem('cerca_map_locality_v1') || DEFAULT_LOCALITY; } catch { /* almacenamiento opcional */ }
+  const requestedRadius = Number(mapParams.get('radio'));
+  const initialRadius = Number.isFinite(requestedRadius) && requestedRadius >= 1 && requestedRadius <= 30
+    ? requestedRadius : DEFAULT_RADIUS_KM;
+  if (firstMapPlace) {
+    activeRadiusKm = initialRadius;
+    if ($('localityInput')) $('localityInput').value = firstMapPlace;
+    if ($('radiusRange')) $('radiusRange').value = String(initialRadius);
+    if ($('radiusValue')) $('radiusValue').textContent = `${initialRadius} km`;
+    if ($('locationButton')) $('locationButton').textContent = `📍 ${firstMapPlace} · ${initialRadius} km`;
+    try {
+      const center = await centerMapOnPlace(firstMapPlace, initialRadius);
+      activeLocality = firstMapPlace;
+      userPos = { lat: center[0], lon: center[1] };
+      nearMeOnly = true;
+      applyDistances();
+      refreshFiltered();
+    } catch (error) {
+      console.warn('No se pudo cargar la zona inicial del mapa:', error);
+    }
+  }
 }
 
 boot();

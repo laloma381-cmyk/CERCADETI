@@ -67,19 +67,23 @@
           <button type="button" class="map-chip" data-map-filter="Tiendas">🛍️ Tiendas</button>
           <button type="button" class="map-chip" data-map-filter="Hogar">🛠️ Hogar</button>
           <button type="button" class="map-chip" data-map-filter="Motor">🚗 Motor</button>
+          <button type="button" class="map-chip" data-map-filter="Remedios">🌿 Remedios</button>
         </div>
       </div>
 
       <button type="button" id="mapSearchAreaBtn" class="map-search-area-btn" hidden>🔄 Buscar en esta zona</button>
 
       <div class="map-controls-stack">
-        <button type="button" id="mapCenterGpsBtn" class="map-action-btn primary">◎ Mi ubicación</button>
-        <button type="button" id="mapOpenFullBtn" class="map-action-btn">↗ Mapa completo</button>
+        <button type="button" id="mapCenterGpsBtn" class="map-action-btn primary" aria-label="Mi ubicación">◎</button>
+        <button type="button" id="mapLayerBtn" class="map-action-btn" aria-label="Cambiar estilo del mapa">▧ Capas</button>
+        <button type="button" id="mapOpenFullBtn" class="map-action-btn" aria-label="Mapa completo">⛶</button>
+        <div id="mapLayerMenu" class="map-layer-menu" hidden>
+          <button type="button" data-map-style="liberty" class="active">Mapa claro</button>
+          <button type="button" data-map-style="dark">Mapa oscuro</button>
+        </div>
       </div>
 
-      <div class="map-notice">
-        Satélite Sentinel-2 · EOxCloudless 2016–2017 (CC BY 4.0) · Calles y topónimos © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> / <a href="https://eox.at/" target="_blank" rel="noopener">EOX</a>
-      </div>
+      <div class="map-notice">© OpenStreetMap · Cartografía mundial OpenFreeMap</div>
 
       <!-- Tarjeta inferior al pulsar un punto del mapa -->
       <article id="mapPoiSheet" class="map-poi-sheet" hidden aria-live="polite">
@@ -172,7 +176,7 @@
     <div class="panel-top"><h2>📍 Elegir zona de búsqueda</h2><button type="button" class="close" data-close-panel="locationPanel" aria-label="Cerrar">✕</button></div>
     <button type="button" class="action full" id="useGpsPanelBtn">◎ Usar mi ubicación actual (GPS)</button>
     <p class="message" id="gpsMessage">El GPS solo se usa si das permiso. Mostraremos municipio y provincia, no tus coordenadas.</p>
-    <label class="field">Municipio y provincia (España)<input id="localityInput" type="text" value="" autocomplete="off" placeholder="Ej. San Javier, Murcia"></label>
+    <label class="field">Municipio, ciudad o dirección (cualquier país)<input id="localityInput" type="text" value="" autocomplete="off" placeholder="Ej. San Javier, Murcia"></label>
     <label class="field">Radio de búsqueda (<span id="radiusValue">5 km</span>)
       <input id="radiusRange" type="range" min="1" max="30" value="5" oninput="document.getElementById('radiusValue').textContent=this.value+' km'">
     </label>
