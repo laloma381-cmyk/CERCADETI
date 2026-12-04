@@ -138,13 +138,13 @@ export function openPoiSheet(data) {
 
     const phone = String(item.contact_phone || '').replace(/[^0-9]/g, '');
     const tel = String(item.contact_phone || '').trim();
-    const gmaps = `https://www.openstreetmap.org/?mlat=${item.latitude}&mlon=${item.longitude}#map=18/${item.latitude}/${item.longitude}`;
+    const gmaps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${item.latitude},${item.longitude}`)}`;
 
     actions.innerHTML =
       (tel ? `<a class="btn btn-call" href="tel:${esc(tel)}" data-track="call_click" data-id="${esc(item.id)}">📞 Llamar</a>` : '') +
       (phone ? `<a class="btn btn-whatsapp" href="https://wa.me/${phone}" target="_blank" rel="noopener" data-track="whatsapp_click" data-id="${esc(item.id)}">💬 WhatsApp</a>` : '') +
       `<button type="button" class="btn btn-outline" id="poiOpenDetailBtn">Ver ficha</button>` +
-      `<a class="btn btn-outline" href="${gmaps}" target="_blank" rel="noopener">🗺️ Mapa</a>`;
+      `<a class="btn btn-outline" href="${gmaps}" target="_blank" rel="noopener noreferrer">🗺️ Abrir en Google Maps</a>`;
 
     const detailBtn = $('poiOpenDetailBtn');
     if (detailBtn) {
@@ -160,10 +160,10 @@ export function openPoiSheet(data) {
     badge.textContent = `${poi.emoji} ${poi.label} · OpenStreetMap`;
     title.textContent = poi.name;
     meta.textContent = poi.address || 'Ubicación aproximada en OpenStreetMap';
-    const osmUrl = `https://www.openstreetmap.org/?mlat=${poi.lat}&mlon=${poi.lon}#map=18/${poi.lat}/${poi.lon}`;
+    const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${poi.lat},${poi.lon}`)}`;
 
     actions.innerHTML =
-      `<a class="btn btn-outline" href="${osmUrl}" target="_blank" rel="noopener">📍 Ver en el mapa</a>` +
+      `<a class="btn btn-outline" href="${googleMapsUrl}" target="_blank" rel="noopener noreferrer">📍 Abrir en Google Maps</a>` +
       `<button type="button" class="btn btn-primary" id="poiClaimBtn">¿Es tu negocio? Reclámalo gratis</button>`;
 
     const claimBtn = $('poiClaimBtn');
