@@ -320,13 +320,16 @@ export async function loadOsmPlaces(force = false) {
         const response = await fetch(endpoint, {
           method: 'POST',
           mode: 'cors',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8', 'Accept': 'application/json' },
           body: 'data=' + encodeURIComponent(query),
           signal: osmAbort.signal,
         });
-        if (!response.ok) throw new Error('Servicio cartográfico temporalmente no disponible');
-        data = await response.json();
-        if (!Array.isArray(data?.elements)) throw new Error('Respuesta cartográfica no válida');
+        if (!response.ok) throw new Error(`Servicio cartográfico temporalmente no disponible (HTTP ${response.status})`);
+        const bodyText = await response.text();
+        if (!bodyText.trimStart().startsWith('{')) throw new Error('El proveedor cartográfico ha devuelto XML/HTML en lugar de JSON');
+        const parsed = JSON.parse(bodyText);
+        if (!Array.isArray(parsed?.elements)) throw new Error('Respuesta cartográfica no válida');
+        data = parsed;
         break;
       } catch (error) {
         if (error.name === 'AbortError') throw error;
@@ -498,41 +501,12 @@ export function initMap() {
   }).setView(DEFAULT_CENTER, 5);
   window.cercaMap = localMap;
 
-  // Vista satélite híbrida sin clave: EOxCloudless 2016 (CC BY 4.0)
-  // y capa transparente de calles, límites y topónimos de OpenStreetMap/EOX.
-  // El mosaico 2016 se elige expresamente por su licencia CC BY 4.0,
-  // compatible con el posible uso comercial futuro de Cerca de Ti.
-  const satelliteTiles = L.tileLayer(
-    'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg',
-    {
-      maxZoom: 19,
-      maxNativeZoom: 14,
-      attribution: '<a href="https://cloudless.eox.at/" target="_blank" rel="noopener">EOxCloudless</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017) · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
-    }
-  ).addTo(localMap);
-  const labelTiles = L.tileLayer(
-    'https://tiles.maps.eox.at/wmts/1.0.0/overlay_base_3857/default/g/{z}/{y}/{x}.png',
-    {
-      maxZoom: 18,
-      opacity: 0.96,
-      attribution: 'Overlay { Data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, Rendering © <a href="https://eox.at/" target="_blank" rel="noopener">EOX</a> and MapServer }',
-    }
-  ).addTo(localMap);
-  let tileErrors = 0;
-  let usingTileFallback = false;
-  satelliteTiles.on('tileerror', () => {
-    tileErrors += 1;
-    if (tileErrors >= 4 && !usingTileFallback) {
-      usingTileFallback = true;
-      localMap.removeLayer(satelliteTiles);
-      localMap.removeLayer(labelTiles);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
-      }).addTo(localMap);
-      setMapStatus('La imagen satélite no está disponible ahora. Se muestra el mapa de calles como alternativa.');
-    }
-  });
+  // Mapa de calles estándar: una sola capa, sin mosaicos híbridos externos.
+  // Se conserva la atribución obligatoria de OpenStreetMap.
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors',
+  }).addTo(localMap);
 
   L.control.zoom({ position: 'bottomright' }).addTo(localMap);
 
@@ -575,7 +549,7 @@ export function initMap() {
   $('mapOpenFullBtn')?.addEventListener('click', () => {
     const container = localMap.getContainer();
     if (!container.requestFullscreen) {
-      setMapStatus('La pantalla completa no está disponible en este navegador. El mapa satélite sigue activo.');
+      setMapStatus('La pantalla completa no está disponible en este navegador.');
       return;
     }
     container.requestFullscreen().then(() => {
