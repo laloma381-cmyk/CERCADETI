@@ -310,7 +310,7 @@ export async function loadListings() {
     const { data, error } = await supabase
       .from('cerca_listings')
       .select(
-        'id,title,category,locality,address,description,contact_phone,plan,starts_at,expires_at,latitude,longitude,photo_url,opening_hours,is_featured,created_by_admin'
+        'id,title,category,locality,address,description,contact_phone,plan,starts_at,expires_at,latitude,longitude,photo_url,photo_urls,opening_hours,is_featured,created_by_admin'
       )
       .order('is_featured', { ascending: false })
       .order('starts_at', { ascending: false })
