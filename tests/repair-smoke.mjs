@@ -52,7 +52,7 @@ try {
   await page.locator('#applyLocationBtn').click();
   await page.waitForFunction(() => document.getElementById('listingTitle')?.textContent.includes('Orihuela'), { timeout: 15000 });
 
-  if (!(await page.locator('#adPhotos').getAttribute('multiple'))) {
+  if (!(await page.locator('#adPhotos').evaluate((el) => el.multiple))) {
     throw new Error('El formulario no permite seleccionar varias fotografías.');
   }
   if (!(await page.locator('#adPhotos').getAttribute('accept')).includes('image/jpeg')) {
