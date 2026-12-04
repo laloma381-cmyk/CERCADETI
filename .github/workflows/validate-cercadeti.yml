@@ -131,7 +131,7 @@ jobs:
               "página de anunciantes informa de la pausa": "temporalmente desactivadas" in advertise and "no se aceptan solicitudes de publicidad ni se realizan cobros" in advertise,
               "accesos públicos a anuncios ocultos": 'href="anunciate.html" hidden' in index,
               "PWA instalable con rutas relativas": (root / "manifest.webmanifest").exists() and (root / "icon.svg").exists() and '"start_url": "./index.html"' in manifest and '"scope": "./"' in manifest and '"src": "./pwa-192x192.png"' in manifest,
-              "Service Worker limitado a la carpeta de la app": "self.registration.scope" in sw and "new URL('index.html', SCOPE_URL)" in sw and "cerca-tiles" not in sw and "basemaps.cartocdn.com" not in sw,
+              "Service Worker limitado a la carpeta de la app": "self.registration.scope" in sw and "const INDEX_URL = scopedUrl('index.html')" in sw and "cerca-tiles" not in sw and "basemaps.cartocdn.com" not in sw,
               "registro del Service Worker relativo": "navigator.serviceWorker" in pwa and ".register(new URL('./service-worker.js', import.meta.url)" in pwa,
               "breakpoint móvil de 768 px": "@media(max-width:767px)" in styles,
           }
