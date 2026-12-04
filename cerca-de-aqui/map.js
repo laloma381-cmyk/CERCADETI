@@ -246,6 +246,7 @@ export async function loadOsmPlaces(force = false) {
   if (cached) {
     currentOsmPois = parseOsmElements(cached);
     renderOsmMarkers();
+    setMapStatus(currentOsmPois.length ? '' : 'No hay puntos de interés guardados en esta zona.');
     return;
   }
 
