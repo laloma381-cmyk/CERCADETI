@@ -2,6 +2,7 @@
 -- The admin plan is an internal free marker for entries created by the project owner.
 
 alter table public.cerca_listings drop constraint if exists cerca_plan_price_match;
+alter table public.cerca_listings drop constraint if exists cerca_published_payment_valid;
 -- Normalize the existing owner-created directory entry to the free, non-expiring state.
 update public.cerca_listings
 set payment_status = 'not_required',
@@ -19,7 +20,6 @@ alter table public.cerca_listings add constraint cerca_plan_price_match check (
   (plan = 'admin' and price_cents = 0 and payment_status = 'not_required' and created_by_admin = true)
 );
 
-alter table public.cerca_listings drop constraint if exists cerca_published_payment_valid;
 alter table public.cerca_listings add constraint cerca_published_payment_valid check (
   publication_status <> 'published'
   or (
