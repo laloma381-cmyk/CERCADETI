@@ -312,12 +312,44 @@ with check (
   and (select cerca_private.has_current_consent())
   and owner_id = (select auth.uid())
   and created_by_admin = true
-  and plan = 'directory_free'
+  and plan = 'admin'
   and price_cents = 0
-  and payment_status = 'not_required'
+  and payment_status = 'verified'
   and publication_status = 'published'
-  and starts_at is null
+  and starts_at is not null
   and expires_at is null
+);
+
+drop policy if exists cerca_anon_reads_published on public.cerca_listings;
+create policy cerca_anon_reads_published
+on public.cerca_listings
+for select
+to anon
+using (
+  publication_status = 'published'
+  and (
+    (plan = 'directory_free' and payment_status = 'not_required' and price_cents = 0 and created_by_admin = false)
+    or (plan = 'admin' and payment_status = 'verified' and price_cents = 0 and created_by_admin = true)
+  )
+  and expires_at is null
+);
+
+drop policy if exists cerca_authenticated_reads_allowed on public.cerca_listings;
+create policy cerca_authenticated_reads_allowed
+on public.cerca_listings
+for select
+to authenticated
+using (
+  (
+    publication_status = 'published'
+    and (
+      (plan = 'directory_free' and payment_status = 'not_required' and price_cents = 0 and created_by_admin = false)
+      or (plan = 'admin' and payment_status = 'verified' and price_cents = 0 and created_by_admin = true)
+    )
+    and expires_at is null
+  )
+  or (owner_id = (select auth.uid()) and (select cerca_private.has_current_consent()))
+  or ((select cerca_private.is_admin()) and (select cerca_private.has_current_consent()))
 );
 
 create or replace function public.cerca_admin_create_listing(p_listing jsonb)
@@ -345,7 +377,7 @@ begin
     auth.uid(),'business',btrim(p_listing->>'title'),p_listing->>'category',
     btrim(p_listing->>'locality'),coalesce(p_listing->>'address',''),
     coalesce(nullif(btrim(p_listing->>'description'),''),'Negocio local de Cerca de Ti.'),
-    btrim(p_listing->>'contact_phone'),'directory_free',0,'not_required','published',null,
+    btrim(p_listing->>'contact_phone'),'admin',0,'verified','published',now(),
     null,v_lat,v_lon,nullif(p_listing->>'photo_url',''),
     coalesce(p_listing->>'opening_hours',''),false,true
   ) returning id into v_id;
@@ -410,30 +442,21 @@ begin
   for update;
 
   if not found then raise exception 'listing_not_found'; end if;
-  if v_plan <> 'directory_free' or v_payment_status <> 'not_required' or v_price <> 0 then
+  if not (
+    (v_plan = 'directory_free' and v_payment_status = 'not_required' and v_price = 0)
+    or (v_plan = 'admin' and v_payment_status = 'verified' and v_price = 0)
+  ) then
     raise exception 'legacy_paid_listing_disabled';
   end if;
 
   update public.cerca_listings
   set publication_status = p_status,
-      payment_status = 'not_required',
-      starts_at = null,
+      payment_status = case when v_plan = 'admin' then 'verified' else 'not_required' end,
+      starts_at = case when p_status = 'published' and v_plan = 'admin' then now() else null end,
       expires_at = null,
       updated_at = now()
   where id = p_listing_id;
 end;
 $function$;
 
--- Preserve the existing admin-created business while normalizing it to the free plan.
-update public.cerca_listings
-set plan = 'directory_free',
-    price_cents = 0,
-    payment_status = 'not_required',
-    starts_at = null,
-    expires_at = null,
-    is_featured = false,
-    updated_at = now()
-where created_by_admin = true
-  and plan = 'admin'
-  and price_cents = 0
-  and payment_status = 'verified';
+-- Admin-created records retain the legacy 'admin' plan marker; they remain free (price 0) and are included in public read policies.
