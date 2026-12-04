@@ -1393,15 +1393,20 @@ async function boot() {
   await loadListings();
 
   // Zona inicial solicitada para la primera visita; las siguientes respetan la zona guardada.
-  let firstMapPlace = DEFAULT_LOCALITY;
-  try { firstMapPlace = localStorage.getItem('cerca_map_locality_v1') || DEFAULT_LOCALITY; } catch { /* almacenamiento opcional */ }
+  const mapParams = new URLSearchParams(window.location.search);
+  let firstMapPlace = mapParams.get('lugar') || '';
+  try { firstMapPlace = firstMapPlace || localStorage.getItem('cerca_map_locality_v1') || DEFAULT_LOCALITY; } catch { /* almacenamiento opcional */ }
+  const requestedRadius = Number(mapParams.get('radio'));
+  const initialRadius = Number.isFinite(requestedRadius) && requestedRadius >= 1 && requestedRadius <= 30
+    ? requestedRadius : DEFAULT_RADIUS_KM;
   if (firstMapPlace) {
-    activeRadiusKm = DEFAULT_RADIUS_KM;
+    activeRadiusKm = initialRadius;
     if ($('localityInput')) $('localityInput').value = firstMapPlace;
-    if ($('radiusRange')) $('radiusRange').value = String(DEFAULT_RADIUS_KM);
-    if ($('locationButton')) $('locationButton').textContent = `📍 ${firstMapPlace} · ${DEFAULT_RADIUS_KM} km`;
+    if ($('radiusRange')) $('radiusRange').value = String(initialRadius);
+    if ($('radiusValue')) $('radiusValue').textContent = `${initialRadius} km`;
+    if ($('locationButton')) $('locationButton').textContent = `📍 ${firstMapPlace} · ${initialRadius} km`;
     try {
-      const center = await centerMapOnPlace(firstMapPlace, DEFAULT_RADIUS_KM);
+      const center = await centerMapOnPlace(firstMapPlace, initialRadius);
       activeLocality = firstMapPlace;
       userPos = { lat: center[0], lon: center[1] };
       nearMeOnly = true;
