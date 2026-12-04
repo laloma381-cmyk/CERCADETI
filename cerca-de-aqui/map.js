@@ -512,12 +512,16 @@ export function initMap() {
   }).setView([20, 0], 2);
   window.cercaMap = localMap;
 
-  // Mapa de calles estándar: una sola capa, sin mosaicos híbridos externos.
-  // Se conserva la atribución obligatoria de OpenStreetMap.
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors',
-  }).addTo(localMap);
+  // Base vectorial mundial OpenFreeMap (datos OpenStreetMap), sin clave ni facturación.
+  // Respaldo raster mundial si MapLibre no está disponible.
+  if (typeof L.maplibreGL === 'function') {
+    L.maplibreGL({ style: 'https://tiles.openfreemap.org/styles/liberty' }).addTo(localMap);
+  } else {
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors',
+    }).addTo(localMap);
+  }
 
   L.control.zoom({ position: 'bottomright' }).addTo(localMap);
 
