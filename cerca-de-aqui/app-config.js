@@ -2,6 +2,7 @@ export const PAYMENTS_ENABLED = false;
 export const ADSENSE_ENABLED = false;
 export const DIRECT_CAMPAIGNS_ENABLED = false;
 export const AI_ASSISTANT_ENABLED = false;
+export const AI_ASSISTANT_ENDPOINT = '';
 
 export const APP_VERSION = '2.0.0';
 export const TERMS_VERSION = '2026-12-03-v1';
