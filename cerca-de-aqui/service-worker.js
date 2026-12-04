@@ -76,7 +76,8 @@ self.addEventListener('fetch', (event) => {
   // Map tiles: return a cached tile immediately and refresh it in the background.
   if (url.hostname.includes('basemaps.cartocdn.com') ||
       url.hostname === 'tile.openstreetmap.org' ||
-      url.hostname.endsWith('.tile.openstreetmap.org')) {
+      url.hostname.endsWith('.tile.openstreetmap.org') ||
+      url.hostname === 'tile.openstreetmap.de') {
     event.respondWith(
       caches.open(TILE_CACHE).then(async (cache) => {
         const cached = await cache.match(request);
