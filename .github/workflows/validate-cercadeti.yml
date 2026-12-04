@@ -81,9 +81,9 @@ jobs:
           sql = Path("cerca-de-aqui/supabase/migrations/20261127150000_cerca_admin_catalogue_and_dashboard.sql").read_text(encoding="utf-8")
           checks = {
               "módulos JS enlazados": 'src="directory.js"' in html and 'src="admin.js"' in html,
-              "tarjetas con foto y acciones rápidas": "business-photo" in directory and "wa.me/" in directory and "Cómo llegar" in directory,
-              "búsqueda por categoría y texto": "categoryOK" in directory and "searchListings" in directory,
-              "pines sincronizados con filtros": "updateMarkers(filtered)" in directory,
+              "tarjetas con foto y acciones rápidas": "business-photo-wrap" in directory and "business-actions" in directory and "data-track=\\"call_click\\"" in directory and "wa.me/" in directory and "data-track=\\"whatsapp_click\\"" in directory,
+              "búsqueda por categoría y texto": "catMatch(row.x, activeCategory)" in directory and "parseSearch(queryText)" in directory and "scoreListing(x, parsed)" in directory,
+              "pines sincronizados con filtros": "setOwnMapListings(filtered)" in directory,
               "creación directa solo admin": "cerca_admin_create_listing" in admin and "cerca_private.is_admin()" in sql,
               "panel con estadísticas de usuarios": "cerca_admin_dashboard_stats" in admin and "registered_users" in sql,
               "aprobación y rechazo": "cerca_admin_review_listing" in admin,
