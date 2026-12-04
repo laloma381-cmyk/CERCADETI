@@ -21,8 +21,11 @@ import {
   centerMapOnPlace,
   centerOnUserGps,
   geocodeLocality,
+  reverseGeocode,
   initMap,
+  setMapSearchQuery,
   setOwnMapListings,
+  focusMapListing,
 } from './map.js';
 import { initCookieBanner } from './cookies-banner.js';
 import { initPWA } from './pwa.js';
@@ -105,6 +108,14 @@ function isActiveDate(x) {
   return true;
 }
 
+function isFeaturedListing(x) {
+  return x?.created_by_admin === true || x?.plan === 'admin';
+}
+
+function localityKey(value) {
+  return norm(String(value || '').split(',')[0]);
+}
+
 function trackEvent() {
   // No se recopilan eventos de analítica en la versión actual.
 }
@@ -162,21 +173,18 @@ function renderFeatured() {
   const note = $('featuredNote');
   if (!section || !host) return;
 
+  // Solo los negocios seleccionados/gestionados por el propietario son destacados.
+  // Nunca convertir automáticamente cualquier negocio local en destacado.
   const available = listings.filter(isActiveDate);
+  const curated = available.filter(isFeaturedListing);
   const localMatches = activeLocality && activeLocality !== 'Mi ubicación'
-    ? available.filter((x) => norm(x.locality) === norm(activeLocality))
+    ? curated.filter((x) => localityKey(x.locality) === localityKey(activeLocality))
     : [];
-  const curated = available.filter((x) => x.created_by_admin === true || x.plan === 'admin');
-  const source = localMatches.length
-    ? localMatches
-    : (curated.length ? curated : available);
+  const source = localMatches.length ? localMatches : curated;
   const ordered = [...source].sort((a, b) => {
-    const aCurated = a.created_by_admin === true || a.plan === 'admin' ? 1 : 0;
-    const bCurated = b.created_by_admin === true || b.plan === 'admin' ? 1 : 0;
-    if (aCurated !== bCurated) return bCurated - aCurated;
     if (userPos) return (a._d ?? Infinity) - (b._d ?? Infinity);
     return 0;
-  }).slice(0, 6);
+  }).slice(0, 8);
 
   if (!ordered.length) {
     section.hidden = true;
@@ -188,10 +196,10 @@ function renderFeatured() {
   section.hidden = false;
   if (note) {
     note.textContent = localMatches.length
-      ? `Selección de negocios de ${activeLocality}`
+      ? `Selección oficial de Cerca de Ti en ${activeLocality}`
       : activeLocality
-        ? `Aún no hay destacados en ${activeLocality}; descubre estos negocios de otras localidades.`
-        : 'Una selección de negocios disponibles, sin necesidad de buscar una localidad.';
+        ? `Destacados oficiales de Cerca de Ti · otras localidades`
+        : 'Selección oficial de Cerca de Ti · disponibles aunque aún no elijas localidad';
   }
   host.innerHTML = ordered.map((x) => {
     const phoneDigits = String(x.contact_phone || '').replace(/[^0-9]/g, '');
@@ -199,8 +207,9 @@ function renderFeatured() {
     const photo = x.photo_url
       ? `<img class="business-photo" data-photo-fallback data-fallback-icon="${esc(iconFor(x.category))}" src="${esc(x.photo_url)}" alt="Foto de ${esc(x.title)}" loading="lazy" decoding="async">`
       : `<div class="business-photo business-fallback" aria-hidden="true">${iconFor(x.category)}</div>`;
-    return `<article class="business-card featured-business-card">
-      <div class="business-photo-wrap">${photo}<span class="business-ribbon">★ Destacado</span></div>
+    const canFocus = Boolean(x.locality);
+    return `<article class="business-card featured-business-card" data-business-card="${esc(x.id)}">
+      <div class="business-photo-wrap">${photo}<span class="business-ribbon sponsored">★ Destacado oficial</span></div>
       <div class="business-card-content">
         <h3>${esc(x.title)}</h3>
         <span class="business-tag">${esc(x.category || 'Negocio local')}</span>
@@ -209,20 +218,21 @@ function renderFeatured() {
       <div class="business-actions">
         ${telHref ? `<a class="btn btn-call" href="tel:${esc(telHref)}">📞 Llamar</a>` : ''}
         ${phoneDigits ? `<a class="btn btn-whatsapp" href="https://wa.me/${phoneDigits}" target="_blank" rel="noopener noreferrer">💬 WhatsApp</a>` : ''}
+        ${canFocus ? `<button type="button" class="btn btn-outline" data-focus-map="${esc(x.id)}">📍 Ver en mapa</button>` : ''}
         <button type="button" class="btn btn-outline" data-open-detail="${esc(x.id)}">Ver ficha</button>
       </div>
     </article>`;
   }).join('');
   bindPhotoFallbacks(host);
 }
-
 function refreshFiltered() {
+  setMapSearchQuery($('q')?.value || '');
   renderFeatured();
   if (!activeLocality) {
     filtered = [];
     page = 0;
     renderListings();
-    setOwnMapListings([]);
+    setOwnMapListings(listings.filter(isFeaturedListing));
     if ($('listingTitle')) $('listingTitle').textContent = 'Elige tu ciudad';
     if ($('resultCount')) $('resultCount').textContent = 'Pulsa «Elegir ciudad» para buscar negocios en tu zona';
     return;
@@ -238,14 +248,13 @@ function refreshFiltered() {
       if (row.score <= 0) return false;
       if (!catMatch(row.x, activeCategory)) return false;
       if (openNowOnly && isOpenNow(row.x.opening_hours, now) !== true) return false;
-      if (
-        nearMeOnly &&
-        userPos &&
-        row.x._d != null &&
-        activeRadiusKm > 0 &&
-        row.x._d > activeRadiusKm
-      ) {
-        return false;
+      if (nearMeOnly && userPos && activeRadiusKm > 0) {
+        if (row.x._d != null && row.x._d > activeRadiusKm) return false;
+        if (row.x._d == null) {
+          const selectedTown = localityKey(activeLocality);
+          const listingTown = localityKey(row.x.locality);
+          if (!selectedTown || selectedTown === 'mi ubicacion' || listingTown !== selectedTown) return false;
+        }
       }
       return true;
     });
@@ -264,7 +273,7 @@ function refreshFiltered() {
   page = Math.min(page, maxPage);
 
   renderListings();
-  setOwnMapListings(filtered);
+  setOwnMapListings([...new Map([...filtered, ...listings.filter(isFeaturedListing)].map((item) => [String(item.id), item])).values()]);
 }
 
 function renderListings() {
@@ -317,9 +326,10 @@ function renderListings() {
       const photo = x.photo_url
         ? `<img class="business-photo" data-photo-fallback data-fallback-icon="${esc(iconFor(x.category))}" src="${esc(x.photo_url)}" alt="Foto de ${esc(x.title)}" loading="lazy" decoding="async">`
         : `<div class="business-photo business-fallback" aria-hidden="true">${iconFor(x.category)}</div>`;
-      const ribbon = `<span class="business-ribbon">${esc(x.category || 'Negocio local')}</span>`;
+      const isFeatured = x.created_by_admin === true || x.plan === 'admin';
+      const ribbon = `<span class="business-ribbon${isFeatured ? ' sponsored' : ''}">${isFeatured ? '★ Destacado oficial' : esc(x.category || 'Negocio local')}</span>`;
 
-      return `<article class="business-card">
+      return `<article class="business-card" data-business-card="${esc(x.id)}">
         <div class="business-photo-wrap">${photo}${ribbon}</div>
         <div class="business-card-content">
           <div class="business-card-top">
@@ -333,6 +343,7 @@ function renderListings() {
         <div class="business-actions">
           ${telHref ? `<a class="btn btn-call" href="tel:${esc(telHref)}" data-track="call_click" data-id="${esc(x.id)}">📞 Llamar</a>` : `<button type="button" class="btn btn-outline" disabled>Sin teléfono</button>`}
           ${phoneDigits ? `<a class="btn btn-whatsapp" href="https://wa.me/${phoneDigits}" target="_blank" rel="noopener noreferrer" data-track="whatsapp_click" data-id="${esc(x.id)}">💬 WhatsApp</a>` : `<button type="button" class="btn btn-outline" disabled>Sin WhatsApp</button>`}
+          <button type="button" class="btn btn-outline" data-focus-map="${esc(x.id)}">📍 Ver en mapa</button>
           <button type="button" class="btn btn-outline" data-open-detail="${esc(x.id)}">Ver ficha</button>
         </div>
       </article>`;
@@ -355,27 +366,31 @@ export async function loadListings() {
     const { data, error } = await supabase
       .from('cerca_listings')
       .select(
-        'id,title,category,locality,address,description,contact_phone,plan,starts_at,expires_at,latitude,longitude,photo_url,photo_urls,opening_hours,created_by_admin'
+        'id,title,category,locality,address,description,contact_phone,plan,starts_at,expires_at,latitude,longitude,photo_url,photo_urls,opening_hours,created_by_admin,publication_status'
       )
+      .eq('publication_status', 'published')
       .order('created_at', { ascending: false })
       .order('starts_at', { ascending: false })
       .range(0, 499);
 
     if (error) throw error;
-    listings = (data || []).filter(isActiveDate);
+    listings = (data || []).filter((item) => item.publication_status === 'published' && isActiveDate(item));
     try {
       localStorage.setItem(RECENT_CACHE_KEY, JSON.stringify(listings.slice(0, 80)));
     } catch {
       // ignore
     }
   } catch (err) {
-    console.warn('Cargando caché local del directorio:', err?.message);
+    console.error('Cerca de Ti · error cargando el directorio:', err);
     try {
       const cached = localStorage.getItem(RECENT_CACHE_KEY);
-      listings = cached ? JSON.parse(cached) : [];
+      listings = cached ? JSON.parse(cached).filter((item) => item.publication_status === 'published' && isActiveDate(item)) : [];
     } catch {
       listings = [];
     }
+    if ($('resultCount')) $('resultCount').textContent = listings.length
+      ? `Mostrando ${listings.length} fichas guardadas sin conexión. Error del servidor: ${err.message || 'desconocido'}`
+      : `No se pudo conectar con el directorio: ${err.message || 'comprueba la conexión y los permisos de lectura'}`;
   }
   applyDistances();
   refreshFiltered();
@@ -744,7 +759,13 @@ function wireAuthForms() {
       }
 
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) throw error;
+      if (error) {
+        if (error.message === 'Invalid login credentials') {
+          throw new Error('El correo o la contraseña no coinciden. La cuenta de administrador existe y está confirmada; utiliza «He olvidado mi contraseña» para crear una nueva.');
+        }
+        if (/email not confirmed/i.test(error.message || '')) throw new Error('Tu correo todavía no está confirmado. Abre el último mensaje de confirmación de Supabase.');
+        throw error;
+      }
       if (!data.user?.email_confirmed_at) {
         await supabase.auth.signOut();
         throw new Error('Confirma primero tu correo electrónico desde el enlace recibido.');
@@ -775,13 +796,16 @@ function wireAuthForms() {
       $('authMessage').hidden = false;
       return;
     }
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: location.origin + location.pathname,
-    });
-    $('authMessage').textContent = error
-      ? error.message
-      : 'Si el correo existe, te hemos enviado un enlace para recuperar la contraseña.';
-    $('authMessage').className = error ? 'message error' : 'message ok';
+    try {
+      const redirectTo = new URL('./index.html', location.href).href;
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+      if (error) throw error;
+      $('authMessage').textContent = 'Te hemos enviado un enlace de recuperación si el correo está registrado. Ábrelo en este mismo dispositivo para establecer la nueva contraseña.';
+      $('authMessage').className = 'message ok';
+    } catch (error) {
+      $('authMessage').textContent = `No se pudo enviar el enlace: ${error.message || 'comprueba la conexión y Redirect URLs de Supabase'}`;
+      $('authMessage').className = 'message error';
+    }
     $('authMessage').hidden = false;
   });
 
@@ -794,15 +818,24 @@ function wireAuthForms() {
       $('authMessage').hidden = false;
       return;
     }
-    const { error } = await supabase.auth.updateUser({ password: p1 });
-    if (error) {
-      $('authMessage').textContent = error.message;
+    const saveButton = $('recoveryForm').querySelector('button[type="submit"]');
+    saveButton.disabled = true;
+    try {
+      const { error } = await supabase.auth.updateUser({ password: p1 });
+      if (error) throw error;
+      recoveryMode = false;
+      $('newPassword').value = '';
+      $('confirmPassword').value = '';
+      $('authMessage').textContent = 'Contraseña actualizada correctamente. Ya puedes iniciar sesión con la nueva contraseña.';
+      $('authMessage').className = 'message ok';
+      $('authMessage').hidden = false;
+      await supabase.auth.signOut();
+      await refreshSession();
+    } catch (error) {
+      $('authMessage').textContent = `No se pudo cambiar la contraseña: ${error.message || 'el enlace puede haber caducado; solicita otro'}`;
       $('authMessage').className = 'message error';
       $('authMessage').hidden = false;
-      return;
-    }
-    recoveryMode = false;
-    await refreshSession();
+    } finally { saveButton.disabled = false; }
   });
 
   $('signOut')?.addEventListener('click', async () => {
@@ -1151,6 +1184,37 @@ function wireNavigationAndFilters() {
     }
   });
 
+  window.focusBusinessCard = (id) => {
+    const rowIndex = filtered.findIndex((row) => String(row.id) === String(id));
+    if (rowIndex >= 0 && Math.floor(rowIndex / PAGE_SIZE) !== page) {
+      page = Math.floor(rowIndex / PAGE_SIZE);
+      renderListings();
+    }
+    const cards = [...document.querySelectorAll('[data-business-card]')];
+    cards.forEach((card) => card.classList.toggle('map-selected', card.dataset.businessCard === String(id)));
+    const target = cards.find((card) => card.dataset.businessCard === String(id));
+    target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  document.addEventListener('click', async (event) => {
+    const mapButton = event.target.closest('[data-focus-map]');
+    if (!mapButton) return;
+    const id = mapButton.dataset.focusMap;
+    const item = listings.find((row) => String(row.id) === String(id));
+    if (!item) return;
+    if (item.latitude == null || item.longitude == null) {
+      try {
+        const [lat, lon] = await geocodeLocality(`${item.address ? item.address + ', ' : ''}${item.locality}, España`);
+        item.latitude = lat;
+        item.longitude = lon;
+      } catch {
+        window.openBusinessDetail?.(item.id);
+        return;
+      }
+    }
+    if (focusMapListing(id, item)) $('localMap')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+
   // Quick filters
   $('btnNear')?.addEventListener('click', async () => {
     if (nearMeOnly) {
@@ -1224,12 +1288,12 @@ function wireNavigationAndFilters() {
     try {
       const pos = await centerOnUserGps();
       userPos = pos;
-      activeLocality = 'Mi ubicación';
+      activeLocality = await reverseGeocode(pos.lat, pos.lon).catch(() => 'Mi ubicación');
       activeRadiusKm = Number($('radiusRange').value) || DEFAULT_RADIUS_KM;
       nearMeOnly = true;
       $('btnNear')?.setAttribute('aria-pressed', 'true');
-      $('localityInput').value = `${pos.lat.toFixed(5)}, ${pos.lon.toFixed(5)}`;
-      $('locationButton').textContent = `📍 Mi ubicación · ${activeRadiusKm} km`;
+      $('localityInput').value = activeLocality;
+      $('locationButton').textContent = `📍 ${activeLocality} · ${activeRadiusKm} km`;
       $('locationPanel')?.classList.remove('show');
       msg.textContent = 'Ubicación aplicada correctamente.';
       applyDistances();
@@ -1250,7 +1314,7 @@ function wireNavigationAndFilters() {
     msg.textContent = 'Buscando esa localidad…';
     try {
       const center = await centerMapOnPlace(chosenPlace, activeRadiusKm);
-      activeLocality = chosenPlace;
+      activeLocality = await reverseGeocode(center[0], center[1]).catch(() => chosenPlace);
       userPos = { lat: center[0], lon: center[1] };
       nearMeOnly = true;
       $('btnNear')?.setAttribute('aria-pressed', 'true');
@@ -1311,16 +1375,20 @@ async function boot() {
 
   trackEvent('page_view');
 
-  await refreshSession();
-  await loadListings();
-
+  // Listen before restoring the session so PASSWORD_RECOVERY cannot be missed.
   supabase.auth.onAuthStateChange((event) => {
     if (event === 'PASSWORD_RECOVERY') {
       recoveryMode = true;
-      openAuthModal('signin');
+      openAuthModal('signin', 'Enlace de recuperación validado. Escribe y confirma tu nueva contraseña.');
+      $('recoveryForm').hidden = false;
+      $('authForm').hidden = true;
+      $('googleSignInBtn').hidden = true;
+      $('authActions').hidden = true;
     }
     setTimeout(() => refreshSession(), 120);
   });
+  await refreshSession();
+  await loadListings();
 }
 
 boot();

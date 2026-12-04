@@ -29,6 +29,7 @@ let mapCenter = [...DEFAULT_CENTER];
 let activePlace = '';
 let activeRadiusKm = DEFAULT_RADIUS_KM;
 let activeMapFilter = 'Todos';
+let activeMapSearch = '';
 let currentOwnListings = [];
 let currentOsmPois = [];
 let osmAbort = null;
@@ -191,16 +192,19 @@ function renderOwnMarkers() {
   for (const item of currentOwnListings) {
     if (item.latitude == null || item.longitude == null) continue;
     if (!matchesMapFilter(item.category)) continue;
+    const featured = item.created_by_admin === true || item.plan === 'admin';
     const marker = window.L.marker([Number(item.latitude), Number(item.longitude)], {
-      zIndexOffset: 600,
+      zIndexOffset: featured ? 1100 : 600,
       icon: window.L.divIcon({
-        className: 'cerca-marker',
-        html: `<div class="cerca-pin own"><span>📍</span></div>`,
-        iconSize: [36, 42],
-        iconAnchor: [18, 40],
+        className: featured ? 'cerca-marker featured-marker' : 'cerca-marker',
+        html: featured
+          ? `<div class="cerca-pin own featured"><span>★</span></div>`
+          : `<div class="cerca-pin own"><span>📍</span></div>`,
+        iconSize: featured ? [42, 48] : [36, 42],
+        iconAnchor: featured ? [21, 46] : [18, 40],
       }),
     });
-    marker.on('click', () => openPoiSheet({ type: 'own', item }));
+    marker.on('click', () => { window.focusBusinessCard?.(item.id); openPoiSheet({ type: 'own', item }); });
     ownCluster.addLayer(marker);
   }
 }
@@ -208,8 +212,11 @@ function renderOwnMarkers() {
 function renderOsmMarkers() {
   if (!localMap || !osmCluster) return;
   osmCluster.clearLayers();
+  const terms = activeMapSearch.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/\s+/).filter(Boolean);
   for (const poi of currentOsmPois) {
     if (!matchesMapFilter(poi.group)) continue;
+    const haystack = `${poi.name} ${poi.label} ${poi.address} ${poi.city}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    if (terms.length && !terms.every((term) => haystack.includes(term))) continue;
     const marker = window.L.marker([poi.lat, poi.lon], {
       icon: window.L.divIcon({
         className: 'osm-place-marker',
@@ -223,13 +230,56 @@ function renderOsmMarkers() {
   }
 }
 
+let ownGeocodeRunning = false;
+
 export function setOwnMapListings(rows) {
   currentOwnListings = Array.isArray(rows) ? rows : [];
   renderOwnMarkers();
+  if (!ownGeocodeRunning) void geocodeMissingOwnListingCoordinates();
+}
+
+async function geocodeMissingOwnListingCoordinates() {
+  ownGeocodeRunning = true;
+  try {
+    const pending = currentOwnListings.filter((item) =>
+      (item.latitude == null || item.longitude == null) && item.address && item.locality
+    ).slice(0, 20);
+    for (const item of pending) {
+      if (!currentOwnListings.includes(item)) continue;
+      try {
+        const [lat, lon] = await geocodeLocality(`${item.address}, ${item.locality}, España`);
+        item.latitude = lat;
+        item.longitude = lon;
+        renderOwnMarkers();
+      } catch (error) {
+        console.info('Cerca de Ti · ficha sin coordenadas:', item.title, error.message);
+      }
+    }
+  } finally {
+    ownGeocodeRunning = false;
+  }
+}
+
+export function focusMapListing(id, itemOverride = null) {
+  const item = currentOwnListings.find((row) => String(row.id) === String(id)) || itemOverride;
+  if (!item || item.latitude == null || item.longitude == null || !localMap) return false;
+  if (!currentOwnListings.some((row) => String(row.id) === String(id))) {
+    currentOwnListings.push(item);
+    renderOwnMarkers();
+  }
+  localMap.setView([Number(item.latitude), Number(item.longitude)], Math.max(16, localMap.getZoom()), { animate: true });
+  requestAnimationFrame(() => localMap?.invalidateSize({ pan: false }));
+  openPoiSheet({ type: 'own', item });
+  return true;
+}
+
+export function setMapSearchQuery(query = '') {
+  activeMapSearch = String(query || '').trim();
+  renderOsmMarkers();
 }
 
 export async function loadOsmPlaces(force = false) {
-  if (!localMap || !activePlace || localMap.getZoom() < 13) return;
+  if (!localMap || !activePlace || localMap.getZoom() < 11) return;
   const b = localMap.getBounds();
   const south = b.getSouth();
   const west = b.getWest();
@@ -250,6 +300,7 @@ export async function loadOsmPlaces(force = false) {
 
   if (osmAbort) osmAbort.abort();
   osmAbort = new AbortController();
+  setMapStatus('Buscando comercios y puntos de interés de OpenStreetMap…');
 
   try {
     const bbox = `${south},${west},${north},${east}`;
@@ -290,7 +341,8 @@ export async function loadOsmPlaces(force = false) {
     setMapStatus(elements.length ? '' : 'No hay puntos de interés en esta zona. Prueba a acercar el mapa.');
   } catch (err) {
     if (err.name !== 'AbortError') {
-      setMapStatus('No se han podido cargar los puntos del mapa. Puedes seguir consultando las fichas y volver a intentarlo.');
+      const reason = err?.message || 'servicio cartográfico no disponible';
+      setMapStatus(`OpenStreetMap no respondió (${reason}). Los negocios de Cerca de Ti siguen disponibles; pulsa «Buscar en esta zona» para reintentar.`);
     }
   }
 }
@@ -298,8 +350,8 @@ export async function loadOsmPlaces(force = false) {
 function parseOsmElements(elements) {
   const out = [];
   for (const el of elements) {
-    const lat = el.lat ?? el.center?.lat;
-    const lon = el.lon ?? el.center?.lon;
+    const lat = Number(el.lat ?? el.center?.lat);
+    const lon = Number(el.lon ?? el.center?.lon);
     const tags = el.tags || {};
     const name = tags.name;
     if (!name || !Number.isFinite(lat) || !Number.isFinite(lon)) continue;
@@ -356,6 +408,27 @@ export async function geocodeLocality(queryText) {
   return [lat, lon];
 }
 
+export async function reverseGeocode(lat, lon) {
+  const latitude = Number(lat), longitude = Number(lon);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) throw new Error('Las coordenadas recibidas no son válidas.');
+  const cacheKey = GEOCODE_CACHE_PREFIX + 'reverse_' + latitude.toFixed(3) + '_' + longitude.toFixed(3);
+  try {
+    const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+    if (cached?.label && Date.now() - cached.ts < 7 * 24 * 60 * 60_000) return cached.label;
+  } catch { /* cache unavailable */ }
+  const url = new URL('https://nominatim.openstreetmap.org/reverse');
+  url.search = new URLSearchParams({ format:'jsonv2', addressdetails:'1', zoom:'10', lat:String(latitude), lon:String(longitude) }).toString();
+  const response = await fetch(url, { mode:'cors', headers:{ 'Accept-Language':'es' } });
+  if (!response.ok) throw new Error('No se pudo convertir la ubicación en municipio y provincia.');
+  const result = await response.json(), address = result?.address || {};
+  const municipality = address.city || address.town || address.village || address.municipality || address.county || address.city_district || '';
+  const province = address.province || address.state || address.region || '';
+  const label = [municipality, province].filter(Boolean).join(', ') || result?.name || '';
+  if (!label) throw new Error('OpenStreetMap no ha devuelto el municipio de esta ubicación.');
+  try { localStorage.setItem(cacheKey, JSON.stringify({ ts:Date.now(), label })); } catch { /* ignore */ }
+  return label;
+}
+
 export async function centerMapOnPlace(placeName, radiusKm = activeRadiusKm) {
   const requestedPlace = String(placeName || '').trim();
   if (!requestedPlace) throw new Error('Escribe una ciudad o un código postal para buscar.');
@@ -364,7 +437,7 @@ export async function centerMapOnPlace(placeName, radiusKm = activeRadiusKm) {
   const center = await geocodeLocality(activePlace);
   mapCenter = center;
   if (localMap) {
-    const zoom = Math.max(12, Math.min(16, Math.round(16 - Math.log2(Math.max(1, activeRadiusKm)))));
+    const zoom = Math.max(12, Math.min(14, Math.round(14 - Math.log2(Math.max(1, activeRadiusKm)))));
     localMap.setView(center, zoom);
     requestAnimationFrame(() => localMap?.invalidateSize({ pan: false }));
     if (locationMarker) {
@@ -425,24 +498,39 @@ export function initMap() {
   }).setView(DEFAULT_CENTER, 5);
   window.cercaMap = localMap;
 
-  // OpenStreetMap standard tiles: no API key, no branded watermark.
-  const osmTiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
-  }).addTo(localMap);
+  // Vista satélite híbrida sin clave: EOxCloudless 2016 (CC BY 4.0)
+  // y capa transparente de calles, límites y topónimos de OpenStreetMap/EOX.
+  // El mosaico 2016 se elige expresamente por su licencia CC BY 4.0,
+  // compatible con el posible uso comercial futuro de Cerca de Ti.
+  const satelliteTiles = L.tileLayer(
+    'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg',
+    {
+      maxZoom: 19,
+      maxNativeZoom: 14,
+      attribution: '<a href="https://cloudless.eox.at/" target="_blank" rel="noopener">EOxCloudless</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017) · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
+    }
+  ).addTo(localMap);
+  const labelTiles = L.tileLayer(
+    'https://tiles.maps.eox.at/wmts/1.0.0/overlay_base_3857/default/g/{z}/{y}/{x}.png',
+    {
+      maxZoom: 18,
+      opacity: 0.96,
+      attribution: 'Overlay { Data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, Rendering © <a href="https://eox.at/" target="_blank" rel="noopener">EOX</a> and MapServer }',
+    }
+  ).addTo(localMap);
   let tileErrors = 0;
   let usingTileFallback = false;
-  osmTiles.on('tileerror', () => {
+  satelliteTiles.on('tileerror', () => {
     tileErrors += 1;
-    if (tileErrors >= 3 && !usingTileFallback) {
+    if (tileErrors >= 4 && !usingTileFallback) {
       usingTileFallback = true;
-      localMap.removeLayer(osmTiles);
-      L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
+      localMap.removeLayer(satelliteTiles);
+      localMap.removeLayer(labelTiles);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
       }).addTo(localMap);
-      setMapStatus('Usando el proveedor cartográfico alternativo de OpenStreetMap.');
+      setMapStatus('La imagen satélite no está disponible ahora. Se muestra el mapa de calles como alternativa.');
     }
   });
 
@@ -485,12 +573,17 @@ export function initMap() {
   });
   $('closePoiSheetBtn')?.addEventListener('click', closePoiSheet);
   $('mapOpenFullBtn')?.addEventListener('click', () => {
-    const c = localMap.getCenter();
-    window.open(
-      `https://www.openstreetmap.org/?mlat=${c.lat}&mlon=${c.lng}#map=${localMap.getZoom()}/${c.lat}/${c.lng}`,
-      '_blank',
-      'noopener,noreferrer'
-    );
+    const container = localMap.getContainer();
+    if (!container.requestFullscreen) {
+      setMapStatus('La pantalla completa no está disponible en este navegador. El mapa satélite sigue activo.');
+      return;
+    }
+    container.requestFullscreen().then(() => {
+      requestAnimationFrame(() => localMap?.invalidateSize({ pan: false }));
+    }).catch(() => setMapStatus('No se pudo abrir el mapa a pantalla completa en este navegador.'));
+  });
+  document.addEventListener('fullscreenchange', () => {
+    requestAnimationFrame(() => localMap?.invalidateSize({ pan: false }));
   });
 
   requestAnimationFrame(() => localMap.invalidateSize({ pan: false }));

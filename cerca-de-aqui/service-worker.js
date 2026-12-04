@@ -1,6 +1,6 @@
-const VERSION = '20261204-5';
+const VERSION = '20261204-10';
 const CACHE = `cerca-de-ti-shell-${VERSION}`;
-const TILE_CACHE = 'cerca-de-ti-tiles-v1';
+const TILE_CACHE = 'cerca-de-ti-tiles-v3';
 const APP_SCOPE = self.registration.scope;
 const APP_INDEX = new URL("./index.html", APP_SCOPE).href;
 const SHELL_PATHS = [
@@ -53,7 +53,10 @@ self.addEventListener('activate', (event) => {
     caches.keys()
       .then((keys) => Promise.all(
         keys
-          .filter((key) => key.startsWith('cerca-de-ti-shell-') && key !== CACHE)
+          .filter((key) =>
+          (key.startsWith('cerca-de-ti-shell-') && key !== CACHE) ||
+          (key.startsWith('cerca-de-ti-tiles-') && key !== TILE_CACHE)
+        )
           .map((key) => caches.delete(key))
       ))
       .then(() => self.clients.claim())
@@ -76,7 +79,8 @@ self.addEventListener('fetch', (event) => {
   if (url.hostname.includes('basemaps.cartocdn.com') ||
       url.hostname === 'tile.openstreetmap.org' ||
       url.hostname.endsWith('.tile.openstreetmap.org') ||
-      url.hostname === 'tile.openstreetmap.de') {
+      url.hostname === 'tile.openstreetmap.de' ||
+      url.hostname === 'tiles.maps.eox.at') {
     event.respondWith(
       caches.open(TILE_CACHE).then(async (cache) => {
         const cached = await cache.match(request);

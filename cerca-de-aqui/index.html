@@ -32,7 +32,7 @@
       </a>
       <div class="search-wrap" role="search">
         <span aria-hidden="true">🔍</span>
-        <input id="q" type="search" placeholder="Buscar negocio, servicio, calle o C.P.…" aria-label="Buscar negocios, servicios o localidades">
+        <input id="q" type="search" placeholder="Buscar negocio, categoría, municipio o provincia…" aria-label="Buscar negocios, servicios o localidades">
         <button type="button" id="searchClearBtn" class="search-clear" aria-label="Limpiar búsqueda" hidden>✕</button>
       </div>
       <button type="button" class="location-pill" id="locationButton" aria-label="Elegir ciudad y radio de búsqueda">📍 Elegir ciudad</button>
@@ -77,7 +77,7 @@
       </div>
 
       <div class="map-notice">
-        OpenStreetMap puede no estar actualizado; los negocios en teal o naranja tienen ficha verificada. · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors
+        Satélite Sentinel-2 · EOxCloudless 2016–2017 (CC BY 4.0) · Calles y topónimos © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> / <a href="https://eox.at/" target="_blank" rel="noopener">EOX</a>
       </div>
 
       <!-- Tarjeta inferior al pulsar un punto del mapa -->
@@ -170,8 +170,8 @@
   <div class="panel-card">
     <div class="panel-top"><h2>📍 Elegir zona de búsqueda</h2><button type="button" class="close" data-close-panel="locationPanel" aria-label="Cerrar">✕</button></div>
     <button type="button" class="action full" id="useGpsPanelBtn">◎ Usar mi ubicación actual (GPS)</button>
-    <p class="message" id="gpsMessage">El GPS solo se usa si das permiso en tu navegador.</p>
-    <label class="field">Ciudad o código postal de España<input id="localityInput" type="text" value="" autocomplete="off" placeholder="Escribe una ciudad o código postal…"></label>
+    <p class="message" id="gpsMessage">El GPS solo se usa si das permiso. Mostraremos municipio y provincia, no tus coordenadas.</p>
+    <label class="field">Municipio y provincia (España)<input id="localityInput" type="text" value="" autocomplete="off" placeholder="Ej. San Javier, Murcia"></label>
     <label class="field">Radio de búsqueda (<span id="radiusValue">5 km</span>)
       <input id="radiusRange" type="range" min="1" max="30" value="5" oninput="document.getElementById('radiusValue').textContent=this.value+' km'">
     </label>

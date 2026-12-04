@@ -1897,3 +1897,95 @@ html,body{background:#11110f;color:#f7f1df}
   font-size: 12px;
   line-height: 1.45;
 }
+
+
+/* Rediseño móvil Cerca de Ti · mapa protagonista + directorio continuo */
+@media (max-width: 767px) {
+  .app { background:#11110f; }
+  .workspace {
+    display:flex !important;
+    flex-direction:column !important;
+    overflow-y:auto !important;
+    overscroll-behavior-y:contain;
+    -webkit-overflow-scrolling:touch;
+  }
+  .map-area {
+    position:relative;
+    flex:0 0 clamp(300px, 40dvh, 430px) !important;
+    height:clamp(300px, 40dvh, 430px) !important;
+    min-height:300px !important;
+    max-height:430px !important;
+    width:100%;
+    border:0;
+    border-bottom:1px solid #494231;
+    overflow:hidden;
+  }
+  .map-area #localMap { height:100% !important; min-height:300px !important; }
+  .map-top-bar { top:10px; left:10px; right:10px; }
+  .map-filter-row { max-width:100%; overflow-x:auto; scrollbar-width:none; }
+  .map-filter-row::-webkit-scrollbar { display:none; }
+  .map-chip { min-height:40px; white-space:nowrap; }
+  .map-controls-stack { right:10px; bottom:12px; display:flex; flex-direction:column; align-items:flex-end; gap:7px; }
+  .map-action-btn { min-height:42px; border-radius:14px; box-shadow:0 5px 18px #0007; }
+  .map-notice { display:block; left:8px; right:auto; bottom:8px; max-width:58%; font-size:9px; opacity:.9; }
+  .map-poi-sheet { left:10px; right:10px; bottom:58px; max-width:none; }
+  .drawer {
+    flex:0 0 auto !important;
+    min-height:auto !important;
+    overflow:visible !important;
+    width:100%;
+    border-top:0;
+  }
+  .drawer-head {
+    position:sticky;
+    top:0;
+    z-index:12;
+    background:#11110f;
+    padding:17px 14px 12px;
+    border-bottom:1px solid #39352b;
+  }
+  .drawer-head h1 { font-size:20px; letter-spacing:-.02em; }
+  .featured-section { padding:14px 12px 4px; }
+  .featured-heading h2 { font-size:18px; }
+  .featured-results { display:flex; overflow-x:auto; gap:12px; padding:0 0 14px; scroll-snap-type:x mandatory; }
+  .featured-business-card { flex:0 0 min(84vw,330px); scroll-snap-align:start; border-color:#9c7936; }
+  .featured-business-card .business-photo-wrap,
+  .featured-business-card .business-photo { height:132px; }
+  .chips { padding:12px 12px 8px; overflow-x:auto; }
+  .filter-bar { padding:0 12px 12px; }
+  .results { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; padding:0 12px 20px; overflow:visible; }
+  .business-card { border-radius:18px; overflow:hidden; }
+  .business-photo-wrap { height:148px; }
+  .business-photo { height:148px; }
+  .business-card-content { padding:13px 14px 8px; }
+  .business-card h3 { font-size:17px; }
+  .business-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; padding:0 12px 12px; }
+  .business-actions .btn { min-height:42px; justify-content:center; }
+  .drawer-footer { padding-bottom:26px; }
+}
+@media (min-width:768px) {
+  .map-area { min-height:420px; }
+  .featured-results { align-items:stretch; }
+}
+.cerca-pin.featured {
+  background:linear-gradient(145deg,#ffe6a3,#d5ad55);
+  color:#241b08;
+  border:2px solid #fff4d2;
+  box-shadow:0 4px 16px #0009,0 0 0 4px #d5ad5544;
+  font-size:21px;
+}
+.featured-marker { z-index:1100 !important; }
+.business-ribbon.sponsored { background:#d5ad55; color:#211806; font-weight:900; }
+
+.business-card.map-selected {
+  border-color:#d5ad55 !important;
+  box-shadow:0 0 0 2px #d5ad55,0 12px 30px #0008 !important;
+}
+
+#localMap:fullscreen {
+  width:100vw !important;
+  height:100dvh !important;
+  min-height:100dvh !important;
+  border-radius:0 !important;
+  z-index:9999;
+}
