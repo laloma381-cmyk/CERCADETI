@@ -5,6 +5,11 @@ export const GOOGLE_PLACES_ENABLED = false;
 
 const OVERPASS_LOCAL_CACHE_PREFIX = 'cerca_osm_cache_v2_';
 const OVERPASS_LOCAL_TTL_MS = 10 * 60_000;
+const GEOCODE_CACHE_PREFIX = 'cerca_geocode_v1_';
+const OVERPASS_ENDPOINTS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+];
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) =>
@@ -92,6 +97,13 @@ function saveCachedOverpass(key, elements) {
   } catch {
     // ignore storage quota errors
   }
+}
+
+function setMapStatus(message = '') {
+  const status = $('mapStatus');
+  if (!status) return;
+  status.textContent = message;
+  status.hidden = !message;
 }
 
 function showSearchAreaButton(visible) {
@@ -241,24 +253,45 @@ export async function loadOsmPlaces(force = false) {
   osmAbort = new AbortController();
 
   try {
-    const qs = new URLSearchParams({
-      south: String(south),
-      west: String(west),
-      north: String(north),
-      east: String(east),
-    });
-    const res = await fetch('/api/overpass?' + qs.toString(), {
-      signal: osmAbort.signal,
-    });
-    if (!res.ok) return;
-    const data = await res.json();
-    const elements = Array.isArray(data?.elements) ? data.elements : [];
+    const bbox = `${south},${west},${north},${east}`;
+    const query = `[out:json][timeout:18];(
+      node["name"]["shop"](${bbox});way["name"]["shop"](${bbox});
+      node["name"]["amenity"~"restaurant|cafe|bar|fast_food|pub|ice_cream|pharmacy|doctors|dentist|clinic|hospital|fuel|atm|bank"](${bbox});
+      way["name"]["amenity"~"restaurant|cafe|bar|fast_food|pub|ice_cream|pharmacy|doctors|dentist|clinic|hospital|fuel|atm|bank"](${bbox});
+      node["highway"="bus_stop"]["name"](${bbox});
+      node["name"]["craft"](${bbox});way["name"]["craft"](${bbox});
+      node["name"]["office"](${bbox});way["name"]["office"](${bbox});
+    );out center 220;`;
+
+    let data = null;
+    let lastError = null;
+    for (const endpoint of OVERPASS_ENDPOINTS) {
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          mode: 'cors',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+          body: 'data=' + encodeURIComponent(query),
+          signal: osmAbort.signal,
+        });
+        if (!response.ok) throw new Error('Servicio cartográfico temporalmente no disponible');
+        data = await response.json();
+        if (!Array.isArray(data?.elements)) throw new Error('Respuesta cartográfica no válida');
+        break;
+      } catch (error) {
+        if (error.name === 'AbortError') throw error;
+        lastError = error;
+      }
+    }
+    if (!data) throw (lastError || new Error('No se pudo consultar OpenStreetMap'));
+    const elements = data.elements.slice(0, 220);
     saveCachedOverpass(key, elements);
     currentOsmPois = parseOsmElements(elements);
     renderOsmMarkers();
+    setMapStatus(elements.length ? '' : 'No hay puntos de interés en esta zona. Prueba a acercar el mapa.');
   } catch (err) {
     if (err.name !== 'AbortError') {
-      console.warn('Overpass en espera:', err.message);
+      setMapStatus('No se han podido cargar los puntos del mapa. Puedes seguir consultando las fichas y volver a intentarlo.');
     }
   }
 }
@@ -295,12 +328,36 @@ export async function geocodeLocality(queryText) {
   if (queryText.trim().toLowerCase() === 'pilar de la horadada') {
     return [...DEFAULT_CENTER];
   }
-  const r = await fetch('/api/geocode?q=' + encodeURIComponent(queryText));
-  if (!r.ok) throw new Error('No se pudo localizar esa zona.');
-  const data = await r.json();
-  const first = data?.results?.[0];
+  const cacheKey = GEOCODE_CACHE_PREFIX + encodeURIComponent(queryText.trim().toLowerCase());
+  try {
+    const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+    if (cached && Date.now() - cached.ts < 7 * 24 * 60 * 60_000 &&
+        Number.isFinite(cached.lat) && Number.isFinite(cached.lon)) {
+      return [cached.lat, cached.lon];
+    }
+  } catch { /* cache unavailable */ }
+
+  const url = new URL('https://nominatim.openstreetmap.org/search');
+  url.search = new URLSearchParams({
+    format: 'jsonv2',
+    addressdetails: '1',
+    limit: '5',
+    countrycodes: 'es',
+    q: String(queryText).trim().slice(0, 140),
+  }).toString();
+  const response = await fetch(url, {
+    mode: 'cors',
+    headers: { 'Accept-Language': 'es' },
+  });
+  if (!response.ok) throw new Error('No se pudo localizar esa zona. Inténtalo de nuevo más tarde.');
+  const data = await response.json();
+  const first = data?.[0];
   if (!first) throw new Error('No se encontró la localidad en España.');
-  return [first.lat, first.lon];
+  const lat = Number(first.lat);
+  const lon = Number(first.lon);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) throw new Error('La ubicación recibida no es válida.');
+  try { localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), lat, lon })); } catch { /* ignore */ }
+  return [lat, lon];
 }
 
 export async function centerMapOnPlace(placeName, radiusKm = activeRadiusKm) {
@@ -312,6 +369,7 @@ export async function centerMapOnPlace(placeName, radiusKm = activeRadiusKm) {
     mapCenter = center;
     const zoom = Math.max(12, Math.min(16, Math.round(16 - Math.log2(Math.max(1, activeRadiusKm)))));
     localMap.setView(center, zoom);
+    requestAnimationFrame(() => localMap?.invalidateSize({ pan: false }));
     if (locationMarker) {
       locationMarker.setLatLng(center).setPopupContent(`<b>${esc(activePlace)}</b> · Radio ${activeRadiusKm} km`);
     }
@@ -349,7 +407,11 @@ export function centerOnUserGps(onLocate) {
 export function initMap() {
   const L = window.L;
   const container = $('localMap');
-  if (!L || !container) return;
+  if (!container) return;
+  if (!L) {
+    setMapStatus('El mapa no se ha podido iniciar. Comprueba tu conexión e inténtalo de nuevo.');
+    return;
+  }
 
   localMap = L.map(container, {
     zoomControl: false,
@@ -358,11 +420,25 @@ export function initMap() {
   }).setView(DEFAULT_CENTER, 15);
   window.cercaMap = localMap;
 
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+  const cartoTiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
     maxZoom: 20,
     attribution:
       '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors, &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>',
   }).addTo(localMap);
+  let tileErrors = 0;
+  let usingOsmFallback = false;
+  cartoTiles.on('tileerror', () => {
+    tileErrors += 1;
+    if (tileErrors >= 3 && !usingOsmFallback) {
+      usingOsmFallback = true;
+      localMap.removeLayer(cartoTiles);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
+      }).addTo(localMap);
+      setMapStatus('Usando el mapa alternativo de OpenStreetMap.');
+    }
+  });
 
   L.control.zoom({ position: 'bottomright' }).addTo(localMap);
 
@@ -419,5 +495,11 @@ export function initMap() {
   });
 
   loadOsmPlaces(true);
-  setTimeout(() => localMap.invalidateSize(), 180);
+  requestAnimationFrame(() => localMap.invalidateSize({ pan: false }));
+  window.addEventListener('resize', () => {
+    requestAnimationFrame(() => localMap?.invalidateSize({ pan: false }));
+  }, { passive: true });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) requestAnimationFrame(() => localMap?.invalidateSize({ pan: false }));
+  });
 }
