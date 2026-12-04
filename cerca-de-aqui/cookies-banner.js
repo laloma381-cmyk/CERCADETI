@@ -1,4 +1,4 @@
-const COOKIE_STORAGE_KEY = 'cerca_cookie_consent_v3';
+const COOKIE_STORAGE_KEY = 'cerca_cookie_notice_v4';
 
 export function getCookiePreferences() {
   try {
@@ -10,69 +10,43 @@ export function getCookiePreferences() {
 }
 
 export function hasAnalyticsConsent() {
-  return Boolean(getCookiePreferences()?.analytics);
+  return false;
 }
 
-// La aceptación de cookies propia nunca sustituye al CMP certificado TCF de Google.
 export function hasAdConsent() {
   return false;
 }
 
-function savePreferences(prefs) {
-  const record = {
-    necessary: true,
-    analytics: Boolean(prefs.analytics),
-    ads: false,
-    version: '2026-12-04-v2',
-    savedAt: new Date().toISOString(),
-  };
+function acknowledgeNotice() {
   try {
-    localStorage.setItem(COOKIE_STORAGE_KEY, JSON.stringify(record));
+    localStorage.setItem(COOKIE_STORAGE_KEY, JSON.stringify({
+      necessary: true,
+      analytics: false,
+      ads: false,
+      version: '2026-12-04-v3',
+      savedAt: new Date().toISOString(),
+    }));
   } catch {
     // El sitio sigue funcionando aunque el navegador bloquee el almacenamiento local.
   }
   const banner = document.getElementById('cookieBanner');
   if (banner) banner.hidden = true;
-  window.cercaOnCookieChange?.(record);
 }
 
 export function openCookieSettings() {
   const banner = document.getElementById('cookieBanner');
-  const prefsBox = document.getElementById('cookieGranularBox');
-  if (!banner) return;
-  const current = getCookiePreferences();
-  const cAnalytics = document.getElementById('cookieAnalytics');
-  if (cAnalytics) cAnalytics.checked = Boolean(current?.analytics);
-  if (prefsBox) prefsBox.hidden = false;
-  banner.hidden = false;
+  if (banner) banner.hidden = false;
 }
 
 export function initCookieBanner() {
   const banner = document.getElementById('cookieBanner');
   if (!banner) return;
-
   if (!getCookiePreferences()) banner.hidden = false;
 
-  document.getElementById('cookieAcceptAll')?.addEventListener('click', () => {
-    savePreferences({ analytics: true });
-  });
-
-  document.getElementById('cookieRejectOptional')?.addEventListener('click', () => {
-    savePreferences({ analytics: false });
-  });
-
-  document.getElementById('cookieConfigureBtn')?.addEventListener('click', () => {
-    const box = document.getElementById('cookieGranularBox');
-    if (box) box.hidden = !box.hidden;
-  });
-
-  document.getElementById('cookieSaveCustom')?.addEventListener('click', () => {
-    savePreferences({ analytics: Boolean(document.getElementById('cookieAnalytics')?.checked) });
-  });
-
+  document.getElementById('cookieAcceptAll')?.addEventListener('click', acknowledgeNotice);
   document.querySelectorAll('[data-open-cookies]').forEach((el) => {
-    el.addEventListener('click', (e) => {
-      e.preventDefault();
+    el.addEventListener('click', (event) => {
+      event.preventDefault();
       openCookieSettings();
     });
   });
