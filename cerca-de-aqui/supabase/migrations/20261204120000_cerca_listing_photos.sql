@@ -51,8 +51,8 @@ begin
   if v_lat is not null and (v_lat < -90 or v_lat > 90 or v_lon < -180 or v_lon > 180) then raise exception 'invalid_coordinates'; end if;
 
   v_source := case when coalesce(p_listing->>'source','own') = 'osm_claim' then 'osm_claim' else 'own' end;
-  select coalesce(array_agg(value), '{}'::text[]) into v_photo_urls
-  from jsonb_array_elements_text(coalesce(p_listing->'photo_urls','[]'::jsonb)) as value;
+  select coalesce(array_agg(url), '{}'::text[]) into v_photo_urls
+  from jsonb_array_elements_text(coalesce(p_listing->'photo_urls','[]'::jsonb)) as photos(url);
 
   if cardinality(v_photo_urls) > 3 then raise exception 'too_many_photos'; end if;
   if exists (select 1 from unnest(v_photo_urls) as u(url) where url !~ '^https://') then
