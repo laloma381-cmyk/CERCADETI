@@ -1,4 +1,4 @@
-const VERSION = '20261204-8';
+const VERSION = '20261204-9';
 const CACHE = `cerca-de-ti-shell-${VERSION}`;
 const TILE_CACHE = 'cerca-de-ti-tiles-v3';
 const APP_SCOPE = self.registration.scope;
@@ -53,7 +53,10 @@ self.addEventListener('activate', (event) => {
     caches.keys()
       .then((keys) => Promise.all(
         keys
-          .filter((key) => key.startsWith('cerca-de-ti-shell-') && key !== CACHE)
+          .filter((key) =>
+          (key.startsWith('cerca-de-ti-shell-') && key !== CACHE) ||
+          (key.startsWith('cerca-de-ti-tiles-') && key !== TILE_CACHE)
+        )
           .map((key) => caches.delete(key))
       ))
       .then(() => self.clients.claim())
