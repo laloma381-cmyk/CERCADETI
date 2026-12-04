@@ -568,6 +568,9 @@ function wireAuthForms() {
           email,
           password,
           options: {
+            // Return the confirmation link to the app (including the GitHub Pages
+            // project subpath) instead of Supabase's default project URL.
+            emailRedirectTo: new URL('./index.html', window.location.href).toString(),
             data: {
               display_name: $('displayName').value.trim(),
               cerca_terms_accepted: true,
