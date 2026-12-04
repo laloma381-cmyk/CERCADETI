@@ -1,6 +1,8 @@
 -- Restore the complete Cerca owner/admin controls and enforce free-only moderation.
 -- All existing rows are retained; the current admin-created free listing is normalized.
 
+alter table public.cerca_listings add column if not exists rejection_reason text;
+
 alter table public.cerca_admins
   add column if not exists is_owner boolean not null default false;
 
