@@ -53,7 +53,7 @@ async function sendMessage(rawPrompt) {
 
   try {
     const contextListings = (window.cercaGetContextListings?.() || []).slice(0, 20);
-    const locality = window.cercaGetActiveLocality?.() || 'Pilar de la Horadada';
+    const locality = window.cercaGetActiveLocality?.() || 'Sin zona seleccionada';
     const category = window.cercaGetActiveCategory?.() || 'Todos';
 
     const configuredApi = String(window.CERCA_API_BASE || '').trim();

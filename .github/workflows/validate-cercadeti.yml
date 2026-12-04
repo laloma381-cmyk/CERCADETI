@@ -38,7 +38,7 @@ jobs:
               "consulta Overpass directa sin servidor Node": "overpass-api.de/api/interpreter" in mapjs and "/api/overpass" not in mapjs and "loadOsmPlaces" in mapjs,
               "geocodificación Nominatim directa": "nominatim.openstreetmap.org/search" in mapjs and "/api/geocode" not in mapjs,
               "mapa inicializado": "initMap();" in directory,
-              "centro por defecto de Pilar": "37.8657" in config and "-0.7906" in config,
+              "selector de ciudad sin localidad impuesta": "DEFAULT_LOCALITY = ''" in config and 'id="localityInput"' in html and 'placeholder="Escribe una ciudad o código postal…"' in html,
           }
           for label, ok in checks.items():
               print(("OK" if ok else "ERROR") + " - " + label)

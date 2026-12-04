@@ -74,7 +74,7 @@ let activeTab = 'explore'; // explore | featured
 let openNowOnly = false;
 let nearMeOnly = false;
 let userPos = null;
-let activeLocality = DEFAULT_LOCALITY;
+let activeLocality = '';
 let activeRadiusKm = DEFAULT_RADIUS_KM;
 let page = 0;
 let authMode = 'signin';
@@ -163,6 +163,16 @@ function applyDistances() {
 }
 
 function refreshFiltered() {
+  if (!activeLocality) {
+    filtered = [];
+    page = 0;
+    renderListings();
+    setOwnMapListings([]);
+    if ($('listingTitle')) $('listingTitle').textContent = 'Elige tu ciudad';
+    if ($('resultCount')) $('resultCount').textContent = 'Pulsa «Elegir ciudad» para buscar negocios en tu zona';
+    return;
+  }
+  if ($('listingTitle')) $('listingTitle').textContent = `Negocios cerca de ${activeLocality}`;
   const queryText = $('q')?.value || '';
   const parsed = parseSearch(queryText);
   const now = new Date();
@@ -300,7 +310,7 @@ export async function loadListings() {
     const { data, error } = await supabase
       .from('cerca_listings')
       .select(
-        'id,title,category,locality,address,description,contact_phone,plan,starts_at,expires_at,latitude,longitude,photo_url,opening_hours,is_featured,created_by_admin'
+        'id,title,category,locality,address,description,contact_phone,plan,starts_at,expires_at,latitude,longitude,photo_url,photo_urls,opening_hours,is_featured,created_by_admin'
       )
       .order('is_featured', { ascending: false })
       .order('starts_at', { ascending: false })
@@ -360,7 +370,7 @@ window.openBusinessDetail = (id) => {
 
   $('detailTitle').textContent = item.title;
   $('detailBody').innerHTML = `
-    ${item.photo_url ? `<img data-photo-fallback data-fallback-class="detail-photo-fallback" data-fallback-icon="${esc(iconFor(item.category))}" src="${esc(item.photo_url)}" alt="Foto de ${esc(item.title)}" class="detail-photo" loading="lazy" decoding="async">` : ''}
+    ${(Array.isArray(item.photo_urls) && item.photo_urls.length ? item.photo_urls : (item.photo_url ? [item.photo_url] : [])).slice(0, 3).length ? `<div class="detail-photo-gallery" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin-bottom:14px">${(Array.isArray(item.photo_urls) && item.photo_urls.length ? item.photo_urls : (item.photo_url ? [item.photo_url] : [])).slice(0, 3).map((url, index) => `<img data-photo-fallback data-fallback-class="detail-photo-fallback" data-fallback-icon="${esc(iconFor(item.category))}" src="${esc(url)}" alt="Foto ${index + 1} de ${esc(item.title)}" style="width:100%;height:116px;object-fit:cover;border-radius:12px" loading="lazy" decoding="async">`).join('')}</div>` : ''}
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       <span class="business-tag">${esc(item.category)}</span>
       ${isSponsored(item) ? '<span class="ad-badge">★ Negocio destacado</span>' : '<span class="ad-badge" style="background:var(--primary-soft);color:var(--primary-dark)">✓ Ficha verificada</span>'}
@@ -724,6 +734,36 @@ function wireAuthForms() {
 }
 
 function wireFreeBusinessForm() {
+  $('adPhotos')?.addEventListener('change', () => {
+    const files = [...($('adPhotos').files || [])];
+    const preview = $('adPhotoPreview');
+    if (!preview) return;
+    if (files.length > 3) {
+      $('adPhotos').value = '';
+      preview.textContent = 'Puedes seleccionar un máximo de 3 imágenes.';
+      return;
+    }
+    preview.replaceChildren();
+    if (!files.length) {
+      preview.textContent = 'No has seleccionado imágenes.';
+      return;
+    }
+    for (const file of files) {
+      const tile = document.createElement('div');
+      tile.style.cssText = 'display:inline-flex;flex-direction:column;gap:4px;width:92px;margin:4px;vertical-align:top';
+      const image = document.createElement('img');
+      image.src = URL.createObjectURL(file);
+      image.alt = file.name;
+      image.style.cssText = 'width:92px;height:76px;object-fit:cover;border-radius:10px;border:1px solid var(--border)';
+      image.onload = () => URL.revokeObjectURL(image.src);
+      const caption = document.createElement('small');
+      caption.textContent = file.name;
+      caption.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:92px';
+      tile.append(image, caption);
+      preview.append(tile);
+    }
+  });
+
   $('adForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const msg = $('adMessage');
@@ -773,8 +813,29 @@ function wireFreeBusinessForm() {
         }
       }
 
+      const photoFiles = [...($('adPhotos')?.files || [])];
+      if (photoFiles.length > 3) throw new Error('Puedes adjuntar un máximo de 3 imágenes.');
+      const photoUrls = [];
+      for (const file of photoFiles) {
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+          throw new Error('Las imágenes deben estar en formato JPG, PNG o WebP.');
+        }
+        if (file.size > 5 * 1024 * 1024) {
+          throw new Error(`La imagen "${file.name}" supera el máximo de 5 MB.`);
+        }
+        const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+        const filePath = `${currentUser.id}/listings/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+        const { error: uploadError } = await supabase.storage
+          .from('cerca-business-photos')
+          .upload(filePath, file, { contentType: file.type, upsert: false });
+        if (uploadError) throw uploadError;
+        photoUrls.push(supabase.storage.from('cerca-business-photos').getPublicUrl(filePath).data.publicUrl);
+      }
+
       const payload = {
         title,
+        photo_url: photoUrls[0] || '',
+        photo_urls: photoUrls,
         category: $('category').value,
         locality,
         address,
@@ -957,10 +1018,14 @@ function wireNavigationAndFilters() {
     try {
       const pos = await centerOnUserGps();
       userPos = pos;
+      activeLocality = 'Mi ubicación';
+      activeRadiusKm = Number($('radiusRange').value) || DEFAULT_RADIUS_KM;
       nearMeOnly = true;
       $('btnNear')?.setAttribute('aria-pressed', 'true');
       $('localityInput').value = `${pos.lat.toFixed(5)}, ${pos.lon.toFixed(5)}`;
-      msg.textContent = 'Ubicación encontrada. Pulsa Aplicar zona.';
+      $('locationButton').textContent = `📍 Mi ubicación · ${activeRadiusKm} km`;
+      $('locationPanel')?.classList.remove('show');
+      msg.textContent = 'Ubicación aplicada correctamente.';
       applyDistances();
       refreshFiltered();
     } catch (err) {
@@ -968,12 +1033,29 @@ function wireNavigationAndFilters() {
     }
   });
   $('applyLocationBtn')?.addEventListener('click', async () => {
-    activeLocality = $('localityInput').value.trim() || DEFAULT_LOCALITY;
+    const chosenPlace = $('localityInput').value.trim();
+    const msg = $('gpsMessage');
+    if (!chosenPlace) {
+      msg.textContent = 'Escribe primero una ciudad o un código postal de España.';
+      $('localityInput')?.focus();
+      return;
+    }
     activeRadiusKm = Number($('radiusRange').value) || DEFAULT_RADIUS_KM;
-    $('locationButton').textContent = `📍 ${activeLocality} · ${activeRadiusKm} km`;
-    $('locationPanel')?.classList.remove('show');
-    await centerMapOnPlace(activeLocality, activeRadiusKm);
-    refreshFiltered();
+    msg.textContent = 'Buscando esa localidad…';
+    try {
+      const center = await centerMapOnPlace(chosenPlace, activeRadiusKm);
+      activeLocality = chosenPlace;
+      userPos = { lat: center[0], lon: center[1] };
+      nearMeOnly = true;
+      $('btnNear')?.setAttribute('aria-pressed', 'true');
+      $('locationButton').textContent = `📍 ${activeLocality} · ${activeRadiusKm} km`;
+      $('locationPanel')?.classList.remove('show');
+      msg.textContent = 'Zona aplicada correctamente.';
+      applyDistances();
+      refreshFiltered();
+    } catch (err) {
+      msg.textContent = err.message || 'No se ha podido localizar esa ciudad. Comprueba el nombre e inténtalo de nuevo.';
+    }
   });
 
   // Theme toggle
