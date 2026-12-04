@@ -466,6 +466,7 @@ function updateAuthUI(note = '') {
   $('signOut').hidden = !signedIn;
   $('accountDashboardBox').hidden = !signedIn;
   $('authForm').hidden = signedIn || recoveryMode;
+  $('googleSignInBtn').hidden = signedIn || recoveryMode;
   $('recoveryForm').hidden = !recoveryMode;
   $('authActions').hidden = signedIn || recoveryMode;
 
@@ -660,7 +661,50 @@ async function refreshSession() {
   window.cercaOnAdminState?.(isAdmin, currentUser);
 }
 
+function wirePasswordVisibility() {
+  ['password', 'signupConfirmPassword', 'newPassword', 'confirmPassword'].forEach((id) => {
+    const input = $(id);
+    if (!input || input.dataset.visibilityReady) return;
+    input.dataset.visibilityReady = 'true';
+    const wrap = document.createElement('span');
+    wrap.className = 'password-input-wrap';
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'password-visibility-btn';
+    toggle.textContent = '👁';
+    toggle.setAttribute('aria-label', 'Mostrar contraseña');
+    toggle.setAttribute('aria-pressed', 'false');
+    toggle.addEventListener('click', () => {
+      const visible = input.type === 'password';
+      input.type = visible ? 'text' : 'password';
+      toggle.textContent = visible ? '🙈' : '👁';
+      toggle.setAttribute('aria-label', visible ? 'Ocultar contraseña' : 'Mostrar contraseña');
+      toggle.setAttribute('aria-pressed', String(visible));
+    });
+    wrap.appendChild(toggle);
+  });
+}
+
 function wireAuthForms() {
+  wirePasswordVisibility();
+  $('googleSignInBtn')?.addEventListener('click', async () => {
+    const button = $('googleSignInBtn');
+    button.disabled = true;
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: location.origin + location.pathname },
+      });
+      if (error) throw error;
+    } catch (err) {
+      $('authMessage').textContent = err.message || 'No se pudo iniciar sesión con Google.';
+      $('authMessage').className = 'message error';
+      $('authMessage').hidden = false;
+      button.disabled = false;
+    }
+  });
   $('authForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = $('authSubmit');
