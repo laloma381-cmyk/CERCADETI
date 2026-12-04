@@ -50,9 +50,10 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           html = Path("cerca-de-aqui/index.html").read_text(encoding="utf-8")
+          admin = Path("cerca-de-aqui/admin.js").read_text(encoding="utf-8")
           sql = Path("cerca-de-aqui/supabase/migrations/20261127130000_cerca_paid_ads_inventory.sql").read_text(encoding="utf-8")
           checks = {
-              "panel usa autorización propia Cerca": "rpc('cerca_is_admin')" in html,
+              "panel usa funciones administrativas propias": "cerca_admin_dashboard_stats" in admin and "cerca_private.is_admin()" in sql,
               "panel no consulta profiles": "from('profiles')" not in html,
               "panel no consulta reports compartidos": "from('reports')" not in html,
               "solo planes de pago": "plan in ('basic','standard','featured')" in sql,
