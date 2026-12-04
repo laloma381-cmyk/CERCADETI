@@ -1314,6 +1314,7 @@ function wireNavigationAndFilters() {
     msg.textContent = 'Buscando esa localidad…';
     try {
       const center = await centerMapOnPlace(chosenPlace, activeRadiusKm);
+      try { localStorage.setItem('cerca_map_locality_v1', chosenPlace); } catch { /* almacenamiento opcional */ }
       activeLocality = await reverseGeocode(center[0], center[1]).catch(() => chosenPlace);
       userPos = { lat: center[0], lon: center[1] };
       nearMeOnly = true;
@@ -1389,6 +1390,26 @@ async function boot() {
   });
   await refreshSession();
   await loadListings();
+
+  // Zona inicial solicitada para la primera visita; las siguientes respetan la zona guardada.
+  let firstMapPlace = DEFAULT_LOCALITY;
+  try { firstMapPlace = localStorage.getItem('cerca_map_locality_v1') || DEFAULT_LOCALITY; } catch { /* almacenamiento opcional */ }
+  if (firstMapPlace) {
+    activeRadiusKm = DEFAULT_RADIUS_KM;
+    if ($('localityInput')) $('localityInput').value = firstMapPlace;
+    if ($('radiusRange')) $('radiusRange').value = String(DEFAULT_RADIUS_KM);
+    if ($('locationButton')) $('locationButton').textContent = `📍 ${firstMapPlace} · ${DEFAULT_RADIUS_KM} km`;
+    try {
+      const center = await centerMapOnPlace(firstMapPlace, DEFAULT_RADIUS_KM);
+      activeLocality = firstMapPlace;
+      userPos = { lat: center[0], lon: center[1] };
+      nearMeOnly = true;
+      applyDistances();
+      refreshFiltered();
+    } catch (error) {
+      console.warn('No se pudo cargar la zona inicial del mapa:', error);
+    }
+  }
 }
 
 boot();
