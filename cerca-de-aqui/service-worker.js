@@ -2,7 +2,7 @@ const VERSION = '20261204-1';
 const CACHE = `cerca-de-ti-shell-${VERSION}`;
 const TILE_CACHE = 'cerca-de-ti-tiles-v1';
 const APP_SCOPE = self.registration.scope;
-const APP_INDEX = new URL('./index.html', APP_SCOPE).href;
+const APP_INDEX = new URL("./index.html", APP_SCOPE).href;
 const SHELL_PATHS = [
   './',
   './index.html',
