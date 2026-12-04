@@ -50,6 +50,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           html = Path("cerca-de-aqui/index.html").read_text(encoding="utf-8")
+          directory = Path("cerca-de-aqui/directory.js").read_text(encoding="utf-8")
           sql = Path("cerca-de-aqui/supabase/migrations/20261127130000_cerca_paid_ads_inventory.sql").read_text(encoding="utf-8")
           checks = {
               "panel usa autorización propia Cerca": "rpc('cerca_is_admin')" in directory,
