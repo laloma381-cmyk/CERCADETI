@@ -308,6 +308,11 @@
       <label class="field">Teléfono o WhatsApp público<input id="phone" required inputmode="tel" maxlength="30" placeholder="Ej. 600 123 456"></label>
       <label class="field">Horario aproximado<input id="adHours" maxlength="100" placeholder="Ej. L-V 9:00-14:00 y 17:00-20:00"></label>
       <label class="field">Descripción breve (sin enlaces web ni DNI)<textarea id="description" required minlength="10" maxlength="700" placeholder="Describe qué productos o servicios ofrecéis…"></textarea></label>
+      <label class="field">Fotos del negocio (hasta 3 imágenes)
+        <input id="adPhotos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+        <small>JPG, PNG o WebP · Máximo 5 MB por imagen. Puedes añadir fotos del local, productos o servicios.</small>
+      </label>
+      <div id="adPhotoPreview" class="photo-preview" aria-live="polite"></div>
       <input id="adLat" type="hidden">
       <input id="adLon" type="hidden">
       <input id="adOsmId" type="hidden">
