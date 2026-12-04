@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "app/**"
+      - "cerca-de-aqui/**"
       - "build.gradle"
       - "settings.gradle"
       - "gradle.properties"
@@ -14,6 +15,7 @@ on:
     branches: [main]
     paths:
       - "app/**"
+      - "cerca-de-aqui/**"
       - "build.gradle"
       - "settings.gradle"
       - "gradle.properties"
