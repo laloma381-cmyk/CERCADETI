@@ -1841,3 +1841,59 @@ html,body{background:#11110f;color:#f7f1df}
  .featured-results{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 0 12px;gap:10px}
  .featured-business-card{flex:0 0 min(82vw,310px);scroll-snap-align:start}
 }
+
+
+/* Acceso: visibilidad de contraseña y Google */
+.password-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.field .password-input-wrap input {
+  padding-right: 54px;
+}
+.password-visibility-btn {
+  position: absolute;
+  right: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 42px;
+  height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 19px;
+  display: grid;
+  place-items: center;
+}
+.password-visibility-btn:focus-visible,
+.google-signin-btn:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+.google-signin-btn {
+  min-height: var(--tap);
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.google-signin-btn span {
+  font-weight: 800;
+  font-size: 19px;
+  color: #4285F4;
+}
+.password-save-note {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
