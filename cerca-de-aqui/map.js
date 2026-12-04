@@ -126,7 +126,7 @@ export function openPoiSheet(data) {
 
   if (data.type === 'own') {
     const item = data.item;
-    const isFeat = !!(item.is_featured || item.plan === 'featured');
+    const isFeat = false;
     badge.className = 'ad-badge';
     badge.style.background = isFeat ? 'var(--accent-soft)' : 'var(--primary-soft)';
     badge.style.color = isFeat ? 'var(--accent-ink)' : 'var(--primary-dark)';
@@ -192,7 +192,7 @@ function renderOwnMarkers() {
   for (const item of currentOwnListings) {
     if (item.latitude == null || item.longitude == null) continue;
     if (!matchesMapFilter(item.category)) continue;
-    const isFeat = !!(item.is_featured || item.plan === 'featured');
+    const isFeat = false;
     const marker = window.L.marker([Number(item.latitude), Number(item.longitude)], {
       zIndexOffset: isFeat ? 900 : 600,
       icon: window.L.divIcon({
