@@ -1,3 +1,5 @@
+import { AI_ASSISTANT_ENABLED } from './app-config.js';
+
 const $ = (id) => document.getElementById(id);
 
 const history = [];
@@ -22,6 +24,7 @@ function appendBubble(role, text) {
 }
 
 export function openAIAssistant(prefill = '') {
+  if (!AI_ASSISTANT_ENABLED) return;
   const panel = $('aiPanel');
   if (!panel) return;
   panel.classList.add('show');
@@ -87,6 +90,18 @@ async function sendMessage(rawPrompt) {
 }
 
 export function initAIAssistant() {
+  if (!AI_ASSISTANT_ENABLED) {
+    document.querySelectorAll('[data-open-ai], [data-ai-prompt]').forEach((el) => {
+      el.hidden = true;
+    });
+    const panel = $('aiPanel');
+    if (panel) {
+      panel.hidden = true;
+      panel.classList.remove('show');
+    }
+    return;
+  }
+
   const form = $('aiForm');
   if (form) {
     form.addEventListener('submit', (e) => {
