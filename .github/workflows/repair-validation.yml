@@ -53,7 +53,7 @@ jobs:
           css = (root / "redesign.css").read_text(encoding="utf-8")
           ai = (root / "ai-assistant.js").read_text(encoding="utf-8")
           checks = {
-              "PWA scope relativo al proyecto": "new URL('./index.html', APP_SCOPE)" in sw,
+              "PWA scope relativo al proyecto": 'new URL("./index.html", APP_SCOPE)' in sw,
               "caché de Service Worker aislada por versión": "cerca-de-ti-shell-" in sw,
               "registro y actualización del Service Worker": "serviceWorker" in pwa and "reg.update()" in pwa,
               "Overpass sin API de servidor inexistente": "/api/overpass" not in mapjs and "overpass-api.de/api/interpreter" in mapjs,
