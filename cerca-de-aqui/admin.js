@@ -261,7 +261,7 @@ async function exportData(format) {
   if (!isAdmin) return;
   const { data: listings } = await supabase
     .from('cerca_listings')
-    .select('id,title,category,locality,address,contact_phone,opening_hours,publication_status,source,is_featured,created_at')
+    .select('id,title,category,locality,address,contact_phone,opening_hours,publication_status,source,created_at')
     .order('created_at', { ascending: false });
 
   if (format === 'json') {
