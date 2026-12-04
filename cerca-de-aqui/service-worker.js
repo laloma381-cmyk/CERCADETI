@@ -1,107 +1,101 @@
-const CACHE = 'cerca-de-ti-v4';
+const CACHE = 'cerca-de-ti-v5';
+const SCOPE_URL = self.registration.scope;
+const scopedUrl = (path) => new URL(path, SCOPE_URL).toString();
 const SHELL = [
-  '/',
-  '/index.html',
-  '/anunciate.html',
-  '/privacidad.html',
-  '/terminos.html',
-  '/cookies.html',
-  '/aviso-legal.html',
-  '/publicidad.html',
-  '/geolocalizacion.html',
-  '/manifest.webmanifest',
-  '/icon.svg',
-  '/apple-touch-icon.png',
-  '/pwa-192x192.png',
-  '/pwa-512x512.png',
-  '/redesign.css',
-  '/app-config.js',
-  '/legal-config.js',
-  '/supabase-client.js',
-  '/search-utils.js',
-  '/map.js',
-  '/ads-config.js',
-  '/ads.js',
-  '/cookies-banner.js',
-  '/ai-assistant.js',
-  '/pwa.js',
-  '/directory.js',
-  '/admin.js',
-];
+  './',
+  'index.html',
+  'anunciate.html',
+  'privacidad.html',
+  'terminos.html',
+  'cookies.html',
+  'aviso-legal.html',
+  'publicidad.html',
+  'geolocalizacion.html',
+  'manifest.webmanifest',
+  'icon.svg',
+  'apple-touch-icon.png',
+  'pwa-192x192.png',
+  'pwa-512x512.png',
+  'redesign.css',
+  'app-config.js',
+  'legal-config.js',
+  'supabase-client.js',
+  'search-utils.js',
+  'map.js',
+  'ads-config.js',
+  'ads.js',
+  'cookies-banner.js',
+  'ai-assistant.js',
+  'pwa.js',
+  'directory.js',
+  'admin.js',
+].map(scopedUrl);
 
-self.addEventListener('install', (e) => {
-  e.waitUntil(
+const INDEX_URL = scopedUrl('index.html');
+const API_PATH = new URL('api/', SCOPE_URL).pathname;
+const DOWNLOAD_PATH = new URL('download/', SCOPE_URL).pathname;
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
     caches
       .open(CACHE)
-      .then((c) => c.addAll(SHELL))
+      .then((cache) => cache.addAll(SHELL))
       .then(() => self.skipWaiting())
   );
 });
 
-self.addEventListener('activate', (e) => {
-  e.waitUntil(
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
+        Promise.all(keys.filter((key) => key.startsWith('cerca-de-ti-') && key !== CACHE).map((key) => caches.delete(key)))
       )
       .then(() => self.clients.claim())
   );
 });
 
-self.addEventListener('fetch', (e) => {
-  const req = e.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
+self.addEventListener('fetch', (event) => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
 
-  // Never intercept API calls or download zips
-  if (url.origin === self.location.origin && (url.pathname.startsWith('/api/') || url.pathname.startsWith('/download/'))) {
+  // Never intercept backend API calls or generated downloads.
+  if (
+    url.origin === self.location.origin &&
+    (url.pathname.startsWith(API_PATH) || url.pathname.startsWith(DOWNLOAD_PATH))
+  ) {
     return;
   }
 
-  // Cache recent map tiles gently (CARTO Voyager) for offline fallback
-  if (url.hostname.includes('basemaps.cartocdn.com')) {
-    e.respondWith(
-      caches.open('cerca-tiles-v1').then(async (cache) => {
-        const cached = await cache.match(req);
-        const network = fetch(req)
-          .then((res) => {
-            if (res.ok) cache.put(req, res.clone());
-            return res;
-          })
-          .catch(() => cached);
-        return cached || network;
-      })
-    );
-    return;
-  }
-
+  // Third-party services (Supabase, OpenStreetMap, Overpass, Nominatim) keep
+  // their own cache and usage policies; this worker does not proxy or cache them.
   if (url.origin !== self.location.origin) return;
 
-  if (req.mode === 'navigate') {
-    e.respondWith(
-      fetch(new Request(req, { cache: 'no-store' }))
-        .then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy));
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(new Request(request, { cache: 'no-store' }))
+        .then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE).then((cache) => cache.put(request, copy));
           }
-          return res;
+          return response;
         })
-        .catch(() => caches.match(req).then((c) => c || caches.match('/index.html')))
+        .catch(() => caches.match(request).then((cached) => cached || caches.match(INDEX_URL)))
     );
     return;
   }
 
-  e.respondWith(
-    fetch(new Request(req, { cache: 'no-store' }))
-      .then((res) => {
-        if (res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy));
+  event.respondWith(
+    fetch(new Request(request, { cache: 'no-store' }))
+      .then((response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(request, copy));
         }
-        return res;
+        return response;
       })
-      .catch(() => caches.match(req))
+      .catch(() => caches.match(request))
   );
 });
