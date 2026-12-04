@@ -473,6 +473,8 @@ function updateAuthUI(note = '') {
   $('nameField').hidden = authMode !== 'signup';
   $('signupConfirmField').hidden = authMode !== 'signup';
   $('signupConfirmPassword').required = authMode === 'signup';
+  $('password').autocomplete = authMode === 'signup' ? 'new-password' : 'current-password';
+  $('signupConfirmPassword').autocomplete = 'new-password';
   $('termsField').hidden = authMode !== 'signup';
   $('privacyField').hidden = authMode !== 'signup';
   $('termsAccepted').disabled = authMode !== 'signup';
