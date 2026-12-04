@@ -244,14 +244,13 @@ function refreshFiltered() {
       if (row.score <= 0) return false;
       if (!catMatch(row.x, activeCategory)) return false;
       if (openNowOnly && isOpenNow(row.x.opening_hours, now) !== true) return false;
-      if (
-        nearMeOnly &&
-        userPos &&
-        row.x._d != null &&
-        activeRadiusKm > 0 &&
-        row.x._d > activeRadiusKm
-      ) {
-        return false;
+      if (nearMeOnly && userPos && activeRadiusKm > 0) {
+        if (row.x._d != null && row.x._d > activeRadiusKm) return false;
+        if (row.x._d == null) {
+          const selectedTown = norm(String(activeLocality || '').split(',')[0]);
+          const listingTown = norm(String(row.x.locality || '').split(',')[0]);
+          if (!selectedTown || selectedTown === 'mi ubicacion' || listingTown !== selectedTown) return false;
+        }
       }
       return true;
     });
