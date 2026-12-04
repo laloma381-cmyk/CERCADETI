@@ -1,7 +1,7 @@
 name: Validar Cerca de Ti · directorio de pago
 on:
   push:
-    branches: [main, feature/monetizacion-cercadeti]
+    branches: [main, feature/monetizacion-cercadeti, pages/static-migration]
     paths:
       - "cerca-de-aqui/**"
       - ".github/workflows/validate-cercadeti.yml"
