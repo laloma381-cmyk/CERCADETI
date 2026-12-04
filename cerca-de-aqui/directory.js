@@ -25,6 +25,7 @@ import {
   initMap,
   setMapSearchQuery,
   setOwnMapListings,
+  focusMapListing,
 } from './map.js';
 import { initCookieBanner } from './cookies-banner.js';
 import { initPWA } from './pwa.js';
@@ -164,21 +165,18 @@ function renderFeatured() {
   const note = $('featuredNote');
   if (!section || !host) return;
 
+  // Solo los negocios seleccionados/gestionados por el propietario son destacados.
+  // Nunca convertir automáticamente cualquier negocio local en destacado.
   const available = listings.filter(isActiveDate);
-  const localMatches = activeLocality && activeLocality !== 'Mi ubicación'
-    ? available.filter((x) => norm(x.locality) === norm(activeLocality))
-    : [];
   const curated = available.filter((x) => x.created_by_admin === true || x.plan === 'admin');
-  const source = localMatches.length
-    ? localMatches
-    : (curated.length ? curated : available);
+  const localMatches = activeLocality && activeLocality !== 'Mi ubicación'
+    ? curated.filter((x) => norm(x.locality) === norm(activeLocality))
+    : [];
+  const source = localMatches.length ? localMatches : curated;
   const ordered = [...source].sort((a, b) => {
-    const aCurated = a.created_by_admin === true || a.plan === 'admin' ? 1 : 0;
-    const bCurated = b.created_by_admin === true || b.plan === 'admin' ? 1 : 0;
-    if (aCurated !== bCurated) return bCurated - aCurated;
     if (userPos) return (a._d ?? Infinity) - (b._d ?? Infinity);
     return 0;
-  }).slice(0, 6);
+  }).slice(0, 8);
 
   if (!ordered.length) {
     section.hidden = true;
@@ -190,10 +188,10 @@ function renderFeatured() {
   section.hidden = false;
   if (note) {
     note.textContent = localMatches.length
-      ? `Selección de negocios de ${activeLocality}`
+      ? `Selección oficial de Cerca de Ti en ${activeLocality}`
       : activeLocality
-        ? `Aún no hay destacados en ${activeLocality}; descubre estos negocios de otras localidades.`
-        : 'Una selección de negocios disponibles, sin necesidad de buscar una localidad.';
+        ? `Destacados oficiales de Cerca de Ti · otras localidades`
+        : 'Selección oficial de Cerca de Ti · disponibles aunque aún no elijas localidad';
   }
   host.innerHTML = ordered.map((x) => {
     const phoneDigits = String(x.contact_phone || '').replace(/[^0-9]/g, '');
@@ -201,8 +199,10 @@ function renderFeatured() {
     const photo = x.photo_url
       ? `<img class="business-photo" data-photo-fallback data-fallback-icon="${esc(iconFor(x.category))}" src="${esc(x.photo_url)}" alt="Foto de ${esc(x.title)}" loading="lazy" decoding="async">`
       : `<div class="business-photo business-fallback" aria-hidden="true">${iconFor(x.category)}</div>`;
+    const canFocus = x.latitude != null && x.longitude != null &&
+      Number.isFinite(Number(x.latitude)) && Number.isFinite(Number(x.longitude));
     return `<article class="business-card featured-business-card">
-      <div class="business-photo-wrap">${photo}<span class="business-ribbon">★ Destacado</span></div>
+      <div class="business-photo-wrap">${photo}<span class="business-ribbon sponsored">★ Destacado oficial</span></div>
       <div class="business-card-content">
         <h3>${esc(x.title)}</h3>
         <span class="business-tag">${esc(x.category || 'Negocio local')}</span>
@@ -211,13 +211,18 @@ function renderFeatured() {
       <div class="business-actions">
         ${telHref ? `<a class="btn btn-call" href="tel:${esc(telHref)}">📞 Llamar</a>` : ''}
         ${phoneDigits ? `<a class="btn btn-whatsapp" href="https://wa.me/${phoneDigits}" target="_blank" rel="noopener noreferrer">💬 WhatsApp</a>` : ''}
+        ${canFocus ? `<button type="button" class="btn btn-outline" data-focus-map="${esc(x.id)}">📍 Ver en mapa</button>` : ''}
         <button type="button" class="btn btn-outline" data-open-detail="${esc(x.id)}">Ver ficha</button>
       </div>
     </article>`;
   }).join('');
   bindPhotoFallbacks(host);
+  host.querySelectorAll('[data-focus-map]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (focusMapListing(btn.dataset.focusMap)) $('localMap')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  });
 }
-
 function refreshFiltered() {
   setMapSearchQuery($('q')?.value || '');
   renderFeatured();
@@ -320,7 +325,8 @@ function renderListings() {
       const photo = x.photo_url
         ? `<img class="business-photo" data-photo-fallback data-fallback-icon="${esc(iconFor(x.category))}" src="${esc(x.photo_url)}" alt="Foto de ${esc(x.title)}" loading="lazy" decoding="async">`
         : `<div class="business-photo business-fallback" aria-hidden="true">${iconFor(x.category)}</div>`;
-      const ribbon = `<span class="business-ribbon">${esc(x.category || 'Negocio local')}</span>`;
+      const isFeatured = x.created_by_admin === true || x.plan === 'admin';
+      const ribbon = `<span class="business-ribbon${isFeatured ? ' sponsored' : ''}">${isFeatured ? '★ Destacado oficial' : esc(x.category || 'Negocio local')}</span>`;
 
       return `<article class="business-card">
         <div class="business-photo-wrap">${photo}${ribbon}</div>
@@ -343,6 +349,11 @@ function renderListings() {
 
     cards.innerHTML = withAds(htmlCards);
     bindPhotoFallbacks(cards);
+    cards.querySelectorAll('[data-focus-map]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (focusMapListing(btn.dataset.focusMap)) $('localMap')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    });
   }
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
