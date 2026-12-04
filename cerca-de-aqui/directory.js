@@ -204,7 +204,7 @@ function renderFeatured() {
       ? `<img class="business-photo" data-photo-fallback data-fallback-icon="${esc(iconFor(x.category))}" src="${esc(x.photo_url)}" alt="Foto de ${esc(x.title)}" loading="lazy" decoding="async">`
       : `<div class="business-photo business-fallback" aria-hidden="true">${iconFor(x.category)}</div>`;
     const canFocus = Boolean(x.locality);
-    return `<article class="business-card featured-business-card">
+    return `<article class="business-card featured-business-card" data-business-card="${esc(x.id)}">
       <div class="business-photo-wrap">${photo}<span class="business-ribbon sponsored">★ Destacado oficial</span></div>
       <div class="business-card-content">
         <h3>${esc(x.title)}</h3>
@@ -215,35 +215,12 @@ function renderFeatured() {
         ${telHref ? `<a class="btn btn-call" href="tel:${esc(telHref)}">📞 Llamar</a>` : ''}
         ${phoneDigits ? `<a class="btn btn-whatsapp" href="https://wa.me/${phoneDigits}" target="_blank" rel="noopener noreferrer">💬 WhatsApp</a>` : ''}
         ${canFocus ? `<button type="button" class="btn btn-outline" data-focus-map="${esc(x.id)}">📍 Ver en mapa</button>` : ''}
-        <button type="button" class="btn btn-outline" data-open-detail="${esc(x.id)}">Ver ficha</button>
+        <button type="button" class="btn btn-outline" data-focus-map="${esc(x.id)}">📍 Mapa</button>
+          <button type="button" class="btn btn-outline" data-open-detail="${esc(x.id)}">Ver ficha</button>
       </div>
     </article>`;
   }).join('');
   bindPhotoFallbacks(host);
-  host.querySelectorAll('[data-focus-map]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const item = ordered.find((row) => String(row.id) === String(btn.dataset.focusMap));
-      if (!item) return;
-      const focus = async () => {
-        if (item.latitude == null || item.longitude == null) {
-          try {
-            const [lat, lon] = await geocodeLocality(`${item.address ? item.address + ', ' : ''}${item.locality}, España`);
-            item.latitude = lat;
-            item.longitude = lon;
-          } catch {
-            window.openBusinessDetail?.(item.id);
-            return;
-          }
-        }
-        if (focusMapListing(btn.dataset.focusMap, item)) {
-          $('localMap')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        } else {
-          window.openBusinessDetail?.(item.id);
-        }
-      };
-      void focus();
-    });
-  });
 }
 function refreshFiltered() {
   setMapSearchQuery($('q')?.value || '');
@@ -350,7 +327,7 @@ function renderListings() {
       const isFeatured = x.created_by_admin === true || x.plan === 'admin';
       const ribbon = `<span class="business-ribbon${isFeatured ? ' sponsored' : ''}">${isFeatured ? '★ Destacado oficial' : esc(x.category || 'Negocio local')}</span>`;
 
-      return `<article class="business-card">
+      return `<article class="business-card" data-business-card="${esc(x.id)}">
         <div class="business-photo-wrap">${photo}${ribbon}</div>
         <div class="business-card-content">
           <div class="business-card-top">
@@ -1207,6 +1184,32 @@ function wireNavigationAndFilters() {
       openAuthModal('signin');
       return;
     }
+  });
+
+  window.focusBusinessCard = (id) => {
+    const cards = [...document.querySelectorAll('[data-business-card]')];
+    cards.forEach((card) => card.classList.toggle('map-selected', card.dataset.businessCard === String(id)));
+    const target = cards.find((card) => card.dataset.businessCard === String(id));
+    target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  document.addEventListener('click', async (event) => {
+    const mapButton = event.target.closest('[data-focus-map]');
+    if (!mapButton) return;
+    const id = mapButton.dataset.focusMap;
+    const item = listings.find((row) => String(row.id) === String(id));
+    if (!item) return;
+    if (item.latitude == null || item.longitude == null) {
+      try {
+        const [lat, lon] = await geocodeLocality(`${item.address ? item.address + ', ' : ''}${item.locality}, España`);
+        item.latitude = lat;
+        item.longitude = lon;
+      } catch {
+        window.openBusinessDetail?.(item.id);
+        return;
+      }
+    }
+    if (focusMapListing(id, item)) $('localMap')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
 
   // Quick filters
