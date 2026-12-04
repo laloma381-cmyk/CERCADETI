@@ -55,6 +55,9 @@ try {
         bottomNav: bottom ? getComputedStyle(bottom).display !== 'none' : false,
         mapWidth: Math.round(map?.getBoundingClientRect().width || 0),
         mapHeight: Math.round(map?.getBoundingClientRect().height || 0),
+        tileHosts: [...new Set([...document.querySelectorAll('#localMap img.leaflet-tile')].map((tile) => {
+          try { return new URL(tile.src).hostname; } catch { return ''; }
+        }).filter(Boolean))],
       };
     });
     if (layout.document > width + 2 || layout.body > width + 2) {
@@ -66,6 +69,9 @@ try {
     if (width <= 767 && !layout.bottomNav) throw new Error('No aparece la navegación móvil a ' + width + 'px');
     if (width >= 768 && layout.bottomNav) throw new Error('La navegación móvil aparece en escritorio/tablet a ' + width + 'px');
     if (layout.mapWidth < 200 || layout.mapHeight < 180) throw new Error('El mapa no tiene dimensiones útiles: ' + JSON.stringify(layout));
+    if (layout.tileHosts.some((host) => host.includes('cartocdn.com') || host.includes('maptiler') || host.includes('mapbox'))) {
+      throw new Error('Se ha detectado un proveedor de teselas que puede exigir clave API: ' + JSON.stringify(layout.tileHosts));
+    }
     report.push(layout);
     await page.screenshot({ path: `repair-test-${width}.png`, fullPage: true });
   }
