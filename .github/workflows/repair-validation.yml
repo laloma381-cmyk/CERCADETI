@@ -1,0 +1,105 @@
+name: Validar reparación Cerca de Ti y empaquetar ZIP
+
+on:
+  push:
+    branches:
+      - repair/mobile-map-pwa-dec2026
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v5
+
+      - name: Configurar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validar sintaxis JavaScript
+        run: npm run build
+
+      - name: Validar manifest, iconos, rutas y reparaciones
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, struct
+          root = Path("cerca-de-aqui")
+          manifest = json.loads((root / "manifest.webmanifest").read_text(encoding="utf-8"))
+          assert manifest["display"] == "standalone"
+          assert manifest["start_url"].startswith("./")
+          assert manifest["scope"].startswith("./")
+          assert all(icon["src"].startswith("./") for icon in manifest["icons"])
+          for icon in manifest["icons"]:
+              path = root / icon["src"].removeprefix("./")
+              assert path.is_file(), f"Falta icono: {path}"
+              with path.open("rb") as f:
+                  header = f.read(24)
+              assert header[:8] == b"\x89PNG\r\n\x1a\n", f"PNG no válido: {path}"
+              width, height = struct.unpack(">II", header[16:24])
+              assert width == height and width >= 192, f"Dimensiones incorrectas: {path} {width}x{height}"
+          sw = (root / "service-worker.js").read_text(encoding="utf-8")
+          pwa = (root / "pwa.js").read_text(encoding="utf-8")
+          mapjs = (root / "map.js").read_text(encoding="utf-8")
+          directory = (root / "directory.js").read_text(encoding="utf-8")
+          css = (root / "redesign.css").read_text(encoding="utf-8")
+          ai = (root / "ai-assistant.js").read_text(encoding="utf-8")
+          checks = {
+              "PWA scope relativo al proyecto": "new URL('./index.html', APP_SCOPE)" in sw,
+              "caché de Service Worker aislada por versión": "cerca-de-ti-shell-" in sw,
+              "registro y actualización del Service Worker": "serviceWorker" in pwa and "reg.update()" in pwa,
+              "Overpass sin API de servidor inexistente": "/api/overpass" not in mapjs and "overpass-api.de/api/interpreter" in mapjs,
+              "Geocodificación Nominatim directa": "/api/geocode" not in mapjs and "nominatim.openstreetmap.org/search" in mapjs,
+              "estado visible del mapa": "mapStatus" in mapjs,
+              "alternativa de teselas": "tile.openstreetmap.org" in mapjs,
+              "fallback de fotografías": "bindPhotoFallbacks" in directory and "data-photo-fallback" in directory,
+              "diseño móvil una columna": "grid-template-columns:minmax(0,1fr)" in css,
+              "safe area inferior": "env(safe-area-inset-bottom)" in css,
+              "IA no finge estar conectada en GitHub Pages": "todavía no está conectado" in ai,
+          }
+          for label, ok in checks.items():
+              print(("OK" if ok else "ERROR") + " - " + label)
+          if not all(checks.values()):
+              raise SystemExit("La validación estática ha fallado.")
+          print("OK - Manifest e iconos PNG comprobados")
+          PY
+
+      - name: Preparar copia del sitio bajo /CERCADETI/
+        run: |
+          mkdir -p /tmp/site/CERCADETI
+          cp -R cerca-de-aqui/. /tmp/site/CERCADETI/
+          python3 -m http.server 4173 --directory /tmp/site >/tmp/cerca-http.log 2>&1 &
+          echo $! >/tmp/cerca-http.pid
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:4173/CERCADETI/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/cerca-http.log
+          exit 1
+
+      - name: Pruebas reales de navegador en móvil, tablet y escritorio
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+          node tests/repair-smoke.mjs
+
+      - name: Crear ZIP completo del repositorio
+        run: |
+          mkdir -p dist
+          git archive --format=zip --output=dist/CERCADETI-reparado.zip HEAD
+          sha256sum dist/CERCADETI-reparado.zip | tee dist/SHA256SUMS.txt
+          cp repair-test-report.json dist/repair-test-report.json
+          cp repair-test-*.png dist/
+
+      - name: Publicar ZIP e informe como artefacto descargable
+        uses: actions/upload-artifact@v4
+        with:
+          name: CERCADETI-reparado-completo
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
