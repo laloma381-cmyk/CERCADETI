@@ -68,7 +68,10 @@ export function initPWA() {
   // Service worker registration & update notice
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker
-      .register('./service-worker.js?v=20261203-3', { updateViaCache: 'none' })
+      .register(new URL('./service-worker.js', import.meta.url), {
+        scope: new URL('./', import.meta.url).pathname,
+        updateViaCache: 'none',
+      })
       .then((reg) => {
         reg.addEventListener('updatefound', () => {
           const newWorker = reg.installing;
