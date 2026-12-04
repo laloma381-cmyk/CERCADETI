@@ -129,7 +129,7 @@ public class MainActivity extends Activity {
                     intent = params.createIntent();
                     intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                     startActivityForResult(intent, REQUEST_FILES);
-                } catch (ActivityNotFoundException | RuntimeException error) {
+                } catch (RuntimeException error) {
                     filePathCallback = null;
                     callback.onReceiveValue(null);
                     return false;
