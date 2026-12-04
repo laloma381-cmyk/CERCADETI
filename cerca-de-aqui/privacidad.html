@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Política de privacidad · Cerca de Ti, para Ti</title>
-  <meta name="theme-color" content="#0E7C86">
+  <title>Política de privacidad · Cerca de Ti</title>
+  <meta name="theme-color" content="#11110f">
   <link rel="stylesheet" href="redesign.css">
 </head>
 <body style="overflow:auto;height:auto">
@@ -12,37 +12,56 @@
     <a class="brand" href="index.html"><span>Cerca de <em>Ti</em></span></a>
     <a class="btn btn-outline" href="index.html">← Volver</a>
   </header>
-  <main style="max-width:800px;margin:28px auto;padding:0 16px 60px">
+  <main style="max-width:820px;margin:28px auto;padding:0 16px 60px">
     <article class="admin-row" style="background:var(--surface);padding:24px;gap:12px">
       <h1 style="margin:0">Política de privacidad</h1>
       <p class="result-count" id="legalUpdated"></p>
+      <p><strong>Importante:</strong> el nombre legal, NIF/CIF y domicilio del responsable están pendientes de completar por el titular. La dirección de contacto operativa es <a href="mailto:cercadetiapp2026@gmail.com">cercadetiapp2026@gmail.com</a>.</p>
 
       <h2>1. Responsable del tratamiento</h2>
-      <p>Titular del servicio: <strong id="legalOwner"></strong> · Localidad: <span id="legalCity"></span> · Correo de contacto para privacidad y derechos RGPD: <a id="legalEmail" href="#"></a> · Teléfono: <span id="legalPhone"></span>.</p>
+      <p><strong>Titular:</strong> <span id="legalOwner"></span>. <strong>NIF/CIF:</strong> <span id="legalTaxId"></span>. <strong>Domicilio:</strong> <span id="legalAddress"></span>. <strong>Contacto:</strong> <a href="mailto:cercadetiapp2026@gmail.com">cercadetiapp2026@gmail.com</a>.</p>
 
-      <h2>2. Datos que tratamos</h2>
-      <p>Para el funcionamiento gratuito del directorio tratamos: correo electrónico y alias de usuario si te registras; datos comerciales que decidas publicar en una ficha (nombre del negocio, categoría, dirección, horario, teléfono comercial y descripción); registro de aceptación de estos documentos; y datos técnicos mínimos de sesión.</p>
+      <h2>2. Datos tratados</h2>
+      <p>Según las funciones que utilices, pueden tratarse el correo electrónico de la cuenta, el nombre o alias que facilites, registros de aceptación de condiciones, datos comerciales que introduzcas voluntariamente en una ficha, fotografías del establecimiento y datos técnicos necesarios para mantener la sesión y proteger el servicio.</p>
+      <p>La geolocalización del dispositivo se solicita solo si pulsas una función de ubicación. Se utiliza para centrar el mapa y consultar lugares próximos; no se utiliza para crear un historial de movimientos en tu cuenta.</p>
 
-      <h2>3. Finalidad y base jurídica</h2>
-      <p>Gestionar tu cuenta gratuita, publicar y moderar fichas de negocios locales, prevenir el spam, ofrecer recomendaciones con el asistente de IA (eliminando previamente teléfonos, emails y DNI/NIE antes de enviarlo a la IA) y cumplir obligaciones legales.</p>
+      <h2>3. Finalidades y bases jurídicas</h2>
+      <ul>
+        <li>Crear y mantener cuentas, autenticar usuarios y permitir gestionar fichas: ejecución del servicio solicitado.</li>
+        <li>Revisar fichas, prevenir spam y proteger el directorio: interés legítimo en mantener la seguridad y calidad del servicio.</li>
+        <li>Guardar la aceptación de términos y privacidad: cumplimiento de obligaciones y prueba de la aceptación.</li>
+        <li>Analítica opcional: consentimiento, que puedes rechazar o retirar desde la configuración de cookies.</li>
+        <li>Publicidad de Google: actualmente desactivada. Si se activa, se gestionará mediante una CMP certificada por Google e integrada con IAB TCF, y conforme a las opciones de consentimiento aplicables.</li>
+      </ul>
 
-      <h2>4. Proveedores y alojamiento</h2>
-      <p>Utilizamos Supabase (región europea cuando esté disponible) para base de datos y autenticación, OpenStreetMap/CARTO para cartografía, y la API de Gemini en servidor para el asistente de IA sin conservar perfiles publicitarios privados.</p>
+      <h2>4. Proveedores y destinatarios</h2>
+      <p>Supabase presta los servicios de autenticación, base de datos y almacenamiento del proyecto. OpenStreetMap, Nominatim y Overpass proporcionan datos cartográficos, geocodificación y búsquedas de lugares. Estos proveedores reciben las solicitudes técnicas necesarias para prestar sus servicios.</p>
+      <p>La versión publicada en GitHub Pages no tiene conectado un backend de IA para enviar tus consultas a Gemini. No se debe considerar activo ese tratamiento.</p>
+      <p>Google AdSense no se carga actualmente. Si se activa en el futuro, se informará de los proveedores y tratamientos correspondientes y se exigirá la configuración de consentimiento aplicable en el EEE.</p>
 
-      <h2>5. Derechos RGPD (acceso, portabilidad y supresión)</h2>
-      <p>Puedes <strong>exportar tus datos en formato JSON</strong> y <strong>eliminar tu cuenta</strong> directamente desde el apartado «Mi cuenta» dentro de la aplicación, o escribiendo a <span id="legalEmailText"></span>. También puedes reclamar ante la Agencia Española de Protección de Datos (AEPD).</p>
+      <h2>5. Fotografías y fichas públicas</h2>
+      <p>Las fichas aprobadas y sus fotografías se muestran públicamente para que los usuarios puedan encontrar el establecimiento. No incluyas en las imágenes datos privados, documentos de identidad ni información de terceros sin autorización.</p>
+
+      <h2>6. Conservación</h2>
+      <p>Los datos de cuenta se conservan mientras mantengas la cuenta, salvo los registros que deban mantenerse durante el plazo legal correspondiente. Las fichas se conservan mientras estén publicadas o hasta que se solicite su retirada y se tramite la petición. Los datos opcionales de analítica solo se registran cuando existe consentimiento.</p>
+
+      <h2>7. Derechos</h2>
+      <p>Puedes solicitar acceso, rectificación, supresión, limitación, oposición y portabilidad, así como retirar los consentimientos opcionales. Desde «Mi cuenta» puedes exportar tus datos y solicitar la eliminación de tu cuenta. También puedes contactar con <a href="mailto:cercadetiapp2026@gmail.com">cercadetiapp2026@gmail.com</a> o reclamar ante la <a href="https://www.aepd.es/" target="_blank" rel="noopener noreferrer">Agencia Española de Protección de Datos</a>.</p>
+
+      <h2>8. Seguridad</h2>
+      <p>Se aplican controles de acceso, políticas de seguridad de base de datos y permisos por usuario. Ningún sistema conectado a Internet puede garantizar seguridad absoluta; informa al contacto indicado si detectas un incidente o acceso no autorizado.</p>
+
+      <h2>9. Cambios</h2>
+      <p>Esta política puede actualizarse cuando cambien las funciones o los proveedores. La versión y fecha aparecen al principio del documento.</p>
     </article>
   </main>
   <script type="module">
     import { LEGAL_CONFIG } from './legal-config.js';
-    document.getElementById('legalUpdated').textContent = 'Versión ' + LEGAL_CONFIG.legalVersion + ' · Actualizada el ' + LEGAL_CONFIG.lastUpdatedLabel;
-    document.getElementById('legalOwner').textContent = LEGAL_CONFIG.ownerName;
-    document.getElementById('legalCity').textContent = LEGAL_CONFIG.locality;
-    document.getElementById('legalPhone').textContent = LEGAL_CONFIG.contactPhone;
-    const mail = document.getElementById('legalEmail');
-    mail.href = 'mailto:' + LEGAL_CONFIG.contactEmail;
-    mail.textContent = LEGAL_CONFIG.contactEmail;
-    document.getElementById('legalEmailText').textContent = LEGAL_CONFIG.contactEmail;
+    const text = (id, value) => { document.getElementById(id).textContent = value || 'Pendiente de completar por el titular'; };
+    document.getElementById('legalUpdated').textContent = 'Versión ' + LEGAL_CONFIG.legalVersion + ' · ' + LEGAL_CONFIG.lastUpdatedLabel;
+    text('legalOwner', LEGAL_CONFIG.ownerName);
+    text('legalTaxId', LEGAL_CONFIG.taxId);
+    text('legalAddress', LEGAL_CONFIG.legalAddress);
   </script>
 </body>
 </html>
