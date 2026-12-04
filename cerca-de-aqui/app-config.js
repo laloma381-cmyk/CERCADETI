@@ -6,7 +6,7 @@ export const APP_VERSION = '2.2.0';
 export const TERMS_VERSION = '2026-12-04-v2';
 export const PRIVACY_VERSION = '2026-12-04-v2';
 
-export const DEFAULT_LOCALITY = '';
+export const DEFAULT_LOCALITY = 'Pilar de la Horadada, Alicante, España';
 export const DEFAULT_CENTER = [40.0, -3.7];
 export const DEFAULT_RADIUS_KM = 5;
 
