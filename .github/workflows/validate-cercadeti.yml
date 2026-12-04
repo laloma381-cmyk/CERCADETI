@@ -19,18 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - name: Comprobar JavaScript integrado
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          html = Path("cerca-de-aqui/index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r'<script type="module">(.*?)</script>', html, re.S)
-          assert scripts, "No se encontró ningún módulo JavaScript inline"
-          for index, script in enumerate(scripts):
-              Path(f"/tmp/cerca-de-ti-{index}.mjs").write_text(script, encoding="utf-8")
-          PY
-          for file in /tmp/cerca-de-ti-*.mjs; do node --check "$file"; done
+      - name: Comprobar todos los módulos JavaScript externos
+        run: npm run build
       - name: Comprobar integración OpenStreetMap y Leaflet
         run: |
           python3 - <<'PY'
