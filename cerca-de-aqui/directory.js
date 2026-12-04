@@ -25,7 +25,7 @@ import {
   setOwnMapListings,
 } from './map.js';
 import { initAIAssistant, openAIAssistant } from './ai-assistant.js';
-import { hasAnalyticsConsent, initCookieBanner } from './cookies-banner.js';
+import { initCookieBanner } from './cookies-banner.js';
 import { initPWA } from './pwa.js';
 
 const $ = (id) => document.getElementById(id);
@@ -98,16 +98,8 @@ function isActiveDate(x) {
   return true;
 }
 
-function trackEvent(eventType, listingId = null, meta = {}) {
-  if (!hasAnalyticsConsent()) return;
-  supabase
-    .rpc('cerca_track_event', {
-      p_event_type: eventType,
-      p_listing_id: listingId,
-      p_campaign_id: null,
-      p_meta: meta,
-    })
-    .then(() => {}, () => {});
+function trackEvent() {
+  // No se recopilan eventos de analítica en la versión actual.
 }
 
 function applyTheme(theme) {
