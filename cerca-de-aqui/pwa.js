@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
 
-// PWA shell cache version: 20261204-10 (keep aligned with service-worker.js).
+// PWA shell cache version: 20261204-11 (keep aligned with service-worker.js).
 let deferredPrompt = null;
 
 export function initPWA() {
