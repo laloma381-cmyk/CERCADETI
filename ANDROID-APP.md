@@ -1,10 +1,11 @@
 # Cerca de Ti para Android
 
-La aplicación Android usa el sitio oficial publicado en GitHub Pages dentro de un WebView seguro, de modo que comparte la misma interfaz, buscador, mapa, fichas, cuenta y actualizaciones que la web. No mantiene una copia antigua de los HTML.
+La aplicación Android usa el sitio oficial publicado en GitHub Pages dentro de un WebView seguro, de modo que comparte la misma interfaz, buscador, mapa, fichas, cuenta y actualizaciones que la web. No mantiene una copia antigua de los HTML. Conserva el identificador de paquete del prototipo anterior para no romper su identidad.
 
 ## Identidad
 - Nombre visible: Cerca de Ti
 - Identificador de aplicación: `com.cercadeaqui.app` (se conserva para compatibilidad con el prototipo anterior)
+- Enlace de recuperación: `cercadeaqui://auth-callback` (añadido al manifiesto; falta añadirlo a las Redirect URLs permitidas en Supabase Auth para verificar el retorno desde correo).
 - Versión: 2.2.0
 - Icono propio en dorado y negro.
 
