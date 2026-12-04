@@ -204,7 +204,7 @@ function renderOwnMarkers() {
         iconAnchor: featured ? [21, 46] : [18, 40],
       }),
     });
-    marker.on('click', () => openPoiSheet({ type: 'own', item }));
+    marker.on('click', () => { window.focusBusinessCard?.(item.id); openPoiSheet({ type: 'own', item }); });
     ownCluster.addLayer(marker);
   }
 }
@@ -437,7 +437,7 @@ export async function centerMapOnPlace(placeName, radiusKm = activeRadiusKm) {
   const center = await geocodeLocality(activePlace);
   mapCenter = center;
   if (localMap) {
-    const zoom = Math.max(12, Math.min(16, Math.round(16 - Math.log2(Math.max(1, activeRadiusKm)))));
+    const zoom = Math.max(12, Math.min(14, Math.round(14 - Math.log2(Math.max(1, activeRadiusKm)))));
     localMap.setView(center, zoom);
     requestAnimationFrame(() => localMap?.invalidateSize({ pan: false }));
     if (locationMarker) {
