@@ -28,7 +28,6 @@ const SHELL_PATHS = [
   './ads-config.js',
   './ads.js',
   './cookies-banner.js',
-  './ai-assistant.js',
   './pwa.js',
   './directory.js',
   './admin.js'
