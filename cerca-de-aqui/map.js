@@ -238,7 +238,7 @@ export function setMapSearchQuery(query = '') {
 }
 
 export async function loadOsmPlaces(force = false) {
-  if (!localMap || !activePlace || localMap.getZoom() < 12) return;
+  if (!localMap || !activePlace || localMap.getZoom() < 11) return;
   const b = localMap.getBounds();
   const south = b.getSouth();
   const west = b.getWest();
@@ -381,7 +381,7 @@ export async function reverseGeocode(lat, lon) {
   if (!response.ok) throw new Error('No se pudo convertir la ubicación en municipio y provincia.');
   const result = await response.json(), address = result?.address || {};
   const municipality = address.city || address.town || address.village || address.municipality || address.county || address.city_district || '';
-  const province = address.state || address.province || address.region || '';
+  const province = address.province || address.state || address.region || '';
   const label = [municipality, province].filter(Boolean).join(', ') || result?.name || '';
   if (!label) throw new Error('OpenStreetMap no ha devuelto el municipio de esta ubicación.');
   try { localStorage.setItem(cacheKey, JSON.stringify({ ts:Date.now(), label })); } catch { /* ignore */ }
