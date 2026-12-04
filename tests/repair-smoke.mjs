@@ -5,6 +5,9 @@ const base = 'http://127.0.0.1:4173/CERCADETI/';
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
 const pageErrors = [];
+await page.route('https://nominatim.openstreetmap.org/search**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ lat: '38.084', lon: '-0.944', display_name: 'Orihuela, Alicante, España' }]) }));
+await page.route('https://overpass-api.de/api/interpreter', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ elements: [] }) }));
+await page.route('https://overpass.kumi.systems/api/interpreter', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ elements: [] }) }));
 page.on('pageerror', (error) => pageErrors.push(error.message));
 
 try {
@@ -36,6 +39,30 @@ try {
   });
   if (!registration?.active || !registration.scope.includes('/CERCADETI/')) {
     throw new Error('El Service Worker no está activo en el scope de Cerca de Ti: ' + JSON.stringify(registration));
+  }
+
+  const cookieBanner = page.locator('#cookieBanner');
+  if (!(await cookieBanner.isHidden())) await page.getByRole('button', { name: 'Entendido' }).click();
+
+  if ((await page.locator('#locationButton').innerText()).includes('Pilar')) {
+    throw new Error('La ciudad inicial sigue fijada a Pilar.');
+  }
+  await page.locator('#locationButton').click();
+  await page.locator('#localityInput').fill('Orihuela');
+  await page.locator('#applyLocationBtn').click();
+  await page.waitForFunction(() => document.getElementById('listingTitle')?.textContent.includes('Orihuela'), { timeout: 15000 });
+
+  if (!(await page.locator('#adPhotos').getAttribute('multiple'))) {
+    throw new Error('El formulario no permite seleccionar varias fotografías.');
+  }
+  if (!(await page.locator('#adPhotos').getAttribute('accept')).includes('image/jpeg')) {
+    throw new Error('El selector de fotografías no restringe los formatos permitidos.');
+  }
+  if (!(await page.locator('#adBanner').isHidden()) || !(await page.locator('#adFooter').isHidden())) {
+    throw new Error('Hay un espacio de AdSense visible sin identificadores/CMP.');
+  }
+  if (await page.locator('#campaignForm, #cfgCampaignsEnabled, #cookieAds, [data-nav-tab="featured"]').count()) {
+    throw new Error('Se ha encontrado una interfaz antigua de pagos, campañas o destacados.');
   }
 
   const widths = [320, 360, 375, 390, 430, 768, 820, 1024, 1280, 1440];
