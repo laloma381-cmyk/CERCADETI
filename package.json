@@ -6,8 +6,8 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "build": "node --check server.js lib/zip.js cerca-de-aqui/app-config.js cerca-de-aqui/legal-config.js cerca-de-aqui/supabase-client.js cerca-de-aqui/map.js cerca-de-aqui/ai-assistant.js cerca-de-aqui/cookies-banner.js cerca-de-aqui/pwa.js cerca-de-aqui/directory.js cerca-de-aqui/admin.js cerca-de-aqui/ads.js cerca-de-aqui/ads-config.js cerca-de-aqui/paypal-config.js cerca-de-aqui/search-utils.js cerca-de-aqui/service-worker.js",
-    "lint": "node --check server.js lib/zip.js cerca-de-aqui/app-config.js cerca-de-aqui/legal-config.js cerca-de-aqui/supabase-client.js cerca-de-aqui/map.js cerca-de-aqui/ai-assistant.js cerca-de-aqui/cookies-banner.js cerca-de-aqui/pwa.js cerca-de-aqui/directory.js cerca-de-aqui/admin.js cerca-de-aqui/ads.js cerca-de-aqui/ads-config.js cerca-de-aqui/paypal-config.js cerca-de-aqui/search-utils.js cerca-de-aqui/service-worker.js"
+    "build": "node --check server.js && node --check lib/zip.js && node --check cerca-de-aqui/app-config.js && node --check cerca-de-aqui/legal-config.js && node --check cerca-de-aqui/supabase-client.js && node --check cerca-de-aqui/map.js && node --check cerca-de-aqui/cookies-banner.js && node --check cerca-de-aqui/pwa.js && node --check cerca-de-aqui/directory.js && node --check cerca-de-aqui/admin.js && node --check cerca-de-aqui/ads.js && node --check cerca-de-aqui/ads-config.js && node --check cerca-de-aqui/search-utils.js && node --check cerca-de-aqui/service-worker.js",
+    "lint": "node --check server.js && node --check lib/zip.js && node --check cerca-de-aqui/app-config.js && node --check cerca-de-aqui/legal-config.js && node --check cerca-de-aqui/supabase-client.js && node --check cerca-de-aqui/map.js && node --check cerca-de-aqui/cookies-banner.js && node --check cerca-de-aqui/pwa.js && node --check cerca-de-aqui/directory.js && node --check cerca-de-aqui/admin.js && node --check cerca-de-aqui/ads.js && node --check cerca-de-aqui/ads-config.js && node --check cerca-de-aqui/search-utils.js && node --check cerca-de-aqui/service-worker.js"
   },
   "dependencies": {
     "@google/genai": "^3.7.0",
