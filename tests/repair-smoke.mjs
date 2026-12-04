@@ -71,7 +71,7 @@ try {
     await page.setViewportSize({ width, height: width < 768 ? 844 : 900 });
     await page.waitForTimeout(120);
     const layout = await page.evaluate(() => {
-      const results = document.querySelector('.results');
+      const results = document.querySelector('#cards') || document.querySelector('.results');
       const bottom = document.querySelector('.bottom-nav');
       const map = document.querySelector('#localMap');
       return {
