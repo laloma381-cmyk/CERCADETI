@@ -156,7 +156,68 @@ function applyDistances() {
   });
 }
 
+function renderFeatured() {
+  const section = $('featuredSection');
+  const host = $('featuredCards');
+  const note = $('featuredNote');
+  if (!section || !host) return;
+
+  const available = listings.filter(isActiveDate);
+  const localMatches = activeLocality && activeLocality !== 'Mi ubicación'
+    ? available.filter((x) => norm(x.locality) === norm(activeLocality))
+    : [];
+  const curated = available.filter((x) => x.created_by_admin === true || x.plan === 'admin');
+  const source = localMatches.length
+    ? localMatches
+    : (curated.length ? curated : available);
+  const ordered = [...source].sort((a, b) => {
+    const aCurated = a.created_by_admin === true || a.plan === 'admin' ? 1 : 0;
+    const bCurated = b.created_by_admin === true || b.plan === 'admin' ? 1 : 0;
+    if (aCurated !== bCurated) return bCurated - aCurated;
+    if (userPos) return (a._d ?? Infinity) - (b._d ?? Infinity);
+    return 0;
+  }).slice(0, 6);
+
+  if (!ordered.length) {
+    section.hidden = true;
+    host.innerHTML = '';
+    if (note) note.textContent = '';
+    return;
+  }
+
+  section.hidden = false;
+  if (note) {
+    note.textContent = localMatches.length
+      ? `Selección de negocios de ${activeLocality}`
+      : activeLocality
+        ? `Aún no hay destacados en ${activeLocality}; descubre estos negocios de otras localidades.`
+        : 'Una selección de negocios disponibles, sin necesidad de buscar una localidad.';
+  }
+  host.innerHTML = ordered.map((x) => {
+    const phoneDigits = String(x.contact_phone || '').replace(/[^0-9]/g, '');
+    const telHref = String(x.contact_phone || '').trim();
+    const photo = x.photo_url
+      ? `<img class="business-photo" data-photo-fallback data-fallback-icon="${esc(iconFor(x.category))}" src="${esc(x.photo_url)}" alt="Foto de ${esc(x.title)}" loading="lazy" decoding="async">`
+      : `<div class="business-photo business-fallback" aria-hidden="true">${iconFor(x.category)}</div>`;
+    return `<article class="business-card featured-business-card">
+      <div class="business-photo-wrap">${photo}<span class="business-ribbon">★ Destacado</span></div>
+      <div class="business-card-content">
+        <h3>${esc(x.title)}</h3>
+        <span class="business-tag">${esc(x.category || 'Negocio local')}</span>
+        <p class="business-meta">📍 ${esc([x.address, x.locality].filter(Boolean).join(', ') || 'Ubicación local')}</p>
+      </div>
+      <div class="business-actions">
+        ${telHref ? `<a class="btn btn-call" href="tel:${esc(telHref)}">📞 Llamar</a>` : ''}
+        ${phoneDigits ? `<a class="btn btn-whatsapp" href="https://wa.me/${phoneDigits}" target="_blank" rel="noopener noreferrer">💬 WhatsApp</a>` : ''}
+        <button type="button" class="btn btn-outline" data-open-detail="${esc(x.id)}">Ver ficha</button>
+      </div>
+    </article>`;
+  }).join('');
+  bindPhotoFallbacks(host);
+}
+
 function refreshFiltered() {
+  renderFeatured();
   if (!activeLocality) {
     filtered = [];
     page = 0;
