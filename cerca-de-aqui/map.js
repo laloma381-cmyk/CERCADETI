@@ -227,9 +227,34 @@ function renderOsmMarkers() {
   }
 }
 
+let ownGeocodeRunning = false;
+
 export function setOwnMapListings(rows) {
   currentOwnListings = Array.isArray(rows) ? rows : [];
   renderOwnMarkers();
+  if (!ownGeocodeRunning) void geocodeMissingOwnListingCoordinates();
+}
+
+async function geocodeMissingOwnListingCoordinates() {
+  ownGeocodeRunning = true;
+  try {
+    const pending = currentOwnListings.filter((item) =>
+      (item.latitude == null || item.longitude == null) && item.address && item.locality
+    ).slice(0, 20);
+    for (const item of pending) {
+      if (!currentOwnListings.includes(item)) continue;
+      try {
+        const [lat, lon] = await geocodeLocality(`${item.address}, ${item.locality}, España`);
+        item.latitude = lat;
+        item.longitude = lon;
+        renderOwnMarkers();
+      } catch (error) {
+        console.info('Cerca de Ti · ficha sin coordenadas:', item.title, error.message);
+      }
+    }
+  } finally {
+    ownGeocodeRunning = false;
+  }
 }
 
 export function setMapSearchQuery(query = '') {
