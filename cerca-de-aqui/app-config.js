@@ -1,13 +1,12 @@
 export const PAYMENTS_ENABLED = false;
-export const ADSENSE_ENABLED = false;
+export const ADSENSE_ENABLED = false; // Se activa únicamente tras configurar el CMP certificado y los identificadores reales.
 export const DIRECT_CAMPAIGNS_ENABLED = false;
 
-export const APP_VERSION = '2.1.0';
-export const TERMS_VERSION = '2026-12-03-v1';
-export const PRIVACY_VERSION = '2026-12-03-v1';
+export const APP_VERSION = '2.2.0';
+export const TERMS_VERSION = '2026-12-04-v2';
+export const PRIVACY_VERSION = '2026-12-04-v2';
 
 export const DEFAULT_LOCALITY = '';
-// Vista inicial neutral de España; la búsqueda empieza al elegir ciudad o GPS.
 export const DEFAULT_CENTER = [40.0, -3.7];
 export const DEFAULT_RADIUS_KM = 5;
 
