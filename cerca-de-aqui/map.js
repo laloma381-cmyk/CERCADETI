@@ -25,6 +25,8 @@ let localMap = null;
 let ownCluster = null;
 let osmCluster = null;
 let locationMarker = null;
+let baseMapLayer = null;
+let activeMapStyle = 'liberty';
 let mapCenter = [...DEFAULT_CENTER];
 let activePlace = '';
 let activeRadiusKm = DEFAULT_RADIUS_KM;
@@ -67,6 +69,7 @@ function poiCategoryInfo(tags) {
   if (/supermarket|convenience|mall|bakery|butcher|greengrocer|clothes|shoes/.test(shop)) {
     return { emoji: '🛍️', group: 'Tiendas', label: 'Comercio / Tienda' };
   }
+  if (/herbalist|health_food|chemist/.test(shop)) return { emoji: '🌿', group: 'Remedios', label: 'Herbolario / salud natural' };
   if (shop) return { emoji: '🏪', group: 'Tiendas', label: 'Comercio local' };
   if (tags.craft || tags.office) return { emoji: '💼', group: 'Hogar', label: 'Profesional / Servicios' };
   return { emoji: '📍', group: 'Servicios', label: 'Lugar cercano' };
@@ -79,6 +82,7 @@ function matchesMapFilter(group) {
   if (activeMapFilter === 'Tiendas') return /tiend|comerc|super/i.test(group);
   if (activeMapFilter === 'Hogar') return /hogar|repar|craft|fontan/i.test(group);
   if (activeMapFilter === 'Motor') return /motor|taller|gasolin/i.test(group);
+  if (activeMapFilter === 'Remedios') return /remedios/i.test(group);
   return true;
 }
 
@@ -515,7 +519,7 @@ export function initMap() {
   // Base vectorial mundial OpenFreeMap (datos OpenStreetMap), sin clave ni facturación.
   // Respaldo raster mundial si MapLibre no está disponible.
   if (typeof L.maplibreGL === 'function') {
-    L.maplibreGL({ style: 'https://tiles.openfreemap.org/styles/liberty' }).addTo(localMap);
+    baseMapLayer = L.maplibreGL({ style: 'https://tiles.openfreemap.org/styles/liberty' }).addTo(localMap);
   } else {
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
@@ -557,6 +561,21 @@ export function initMap() {
   });
 
   $('mapSearchAreaBtn')?.addEventListener('click', () => loadOsmPlaces(true));
+  $('mapLayerBtn')?.addEventListener('click', () => {
+    const menu = $('mapLayerMenu');
+    if (menu) menu.hidden = !menu.hidden;
+  });
+  document.querySelectorAll('[data-map-style]').forEach((btn) => btn.addEventListener('click', () => {
+    const styleName = btn.dataset.mapStyle === 'dark' ? 'dark' : 'liberty';
+    if (baseMapLayer?.getMaplibreMap) {
+      activeMapStyle = styleName;
+      baseMapLayer.getMaplibreMap().setStyle(styleName === 'dark'
+        ? 'https://tiles.openfreemap.org/styles/dark'
+        : 'https://tiles.openfreemap.org/styles/liberty');
+      document.querySelectorAll('[data-map-style]').forEach((item) => item.classList.toggle('active', item === btn));
+    }
+    $('mapLayerMenu').hidden = true;
+  }));
   $('mapCenterGpsBtn')?.addEventListener('click', () => {
     centerOnUserGps().catch((e) => alert(e.message));
   });
