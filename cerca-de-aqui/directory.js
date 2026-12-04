@@ -51,6 +51,18 @@ function bindPhotoFallbacks(root = document) {
   });
 }
 
+function photoPathFromPublicUrl(value) {
+  const marker = '/storage/v1/object/public/cerca-business-photos/';
+  const source = String(value || '');
+  const index = source.indexOf(marker);
+  if (index < 0) return null;
+  try {
+    return decodeURIComponent(source.slice(index + marker.length).split('?')[0]);
+  } catch {
+    return null;
+  }
+}
+
 const RECENT_CACHE_KEY = 'cerca_recent_listings_v2';
 const THEME_STORAGE_KEY = 'cerca_theme_v2';
 const PAGE_SIZE = 20;
@@ -361,6 +373,9 @@ window.openClaimModal = (prefill = {}) => {
   editingListingId = null;
   editingPhotoUrls = [];
   $('adForm')?.reset();
+  $('adModalHeading').textContent = prefill.osm_id ? 'Reclamar ficha gratuita de negocio' : 'Publicar negocio gratis';
+  $('submitAdButton').textContent = 'Enviar ficha gratuita';
+  $('adPhotoPreview').textContent = 'No has seleccionado imágenes.';
   $('adTitle').value = prefill.title || '';
   if (prefill.category && [...$('category').options].some((o) => o.value === prefill.category)) {
     $('category').value = prefill.category;
@@ -497,6 +512,7 @@ async function openOwnerListingEdit(id) {
       ? `Se conservarán las ${editingPhotoUrls.length} fotografías actuales si no seleccionas otras.`
       : 'Esta ficha todavía no tiene fotografías.';
     $('adModalHeading').textContent = 'Editar mi ficha gratuita';
+    $('submitAdButton').textContent = 'Guardar cambios';
     $('adMessage').hidden = true;
     $('adModal')?.classList.add('show');
   } catch (err) {
@@ -794,8 +810,10 @@ function wireFreeBusinessForm() {
     }
 
     btn.disabled = true;
-    btn.textContent = 'Enviando ficha…';
+    btn.textContent = editingListingId ? 'Guardando cambios…' : 'Enviando ficha…';
     msg.hidden = true;
+    const uploadedPhotoPaths = [];
+    let listingSaved = false;
 
     try {
       let lat = $('adLat').value ? Number($('adLat').value) : null;
@@ -827,6 +845,7 @@ function wireFreeBusinessForm() {
           .from('cerca-business-photos')
           .upload(filePath, file, { contentType: file.type, upsert: false });
         if (uploadError) throw uploadError;
+        uploadedPhotoPaths.push(filePath);
         photoUrls.push(supabase.storage.from('cerca-business-photos').getPublicUrl(filePath).data.publicUrl);
       }
 
@@ -848,6 +867,7 @@ function wireFreeBusinessForm() {
       };
 
       if (editingListingId) {
+        const previousPhotoUrls = [...editingPhotoUrls];
         const { error } = await supabase
           .from('cerca_listings')
           .update({
@@ -873,6 +893,16 @@ function wireFreeBusinessForm() {
           .eq('id', editingListingId)
           .eq('owner_id', currentUser.id);
         if (error) throw error;
+        listingSaved = true;
+        if (photoFiles.length > 0) {
+          const oldPaths = previousPhotoUrls.map(photoPathFromPublicUrl).filter(Boolean);
+          const newPaths = photoUrls.map(photoPathFromPublicUrl).filter(Boolean);
+          const obsolete = oldPaths.filter((path) => !newPaths.includes(path));
+          if (obsolete.length) {
+            const { error: cleanupError } = await supabase.storage.from('cerca-business-photos').remove(obsolete);
+            if (cleanupError) console.warn('No se pudieron retirar todas las fotos sustituidas:', cleanupError.message);
+          }
+        }
         msg.textContent = 'Cambios enviados. La ficha volverá a revisión antes de publicarse.';
         editingListingId = null;
         editingPhotoUrls = [];
@@ -883,6 +913,7 @@ function wireFreeBusinessForm() {
           p_reference_note: '',
         });
         if (error) throw error;
+        listingSaved = true;
         msg.textContent = '¡Ficha gratuita recibida! El equipo la revisará antes de publicarla.';
       }
       msg.className = 'message ok';
@@ -891,12 +922,15 @@ function wireFreeBusinessForm() {
       if ($('adPhotoPreview')) $('adPhotoPreview').textContent = 'No has seleccionado imágenes.';
       await loadMySubmittedListings();
     } catch (err) {
+      if (!listingSaved && uploadedPhotoPaths.length) {
+        await supabase.storage.from('cerca-business-photos').remove(uploadedPhotoPaths).catch(() => {});
+      }
       msg.textContent = err.message || 'No se pudo enviar la ficha. Inténtalo de nuevo.';
       msg.className = 'message error';
       msg.hidden = false;
     } finally {
       btn.disabled = false;
-      btn.textContent = 'Enviar ficha gratuita';
+      btn.textContent = editingListingId ? 'Guardar cambios' : 'Enviar ficha gratuita';
     }
   });
 }
@@ -949,14 +983,31 @@ function wireNavigationAndFilters() {
     const deleteOwnBtn = e.target.closest('[data-delete-own]');
     if (deleteOwnBtn) {
       if (!currentUser || !confirm('¿Eliminar definitivamente tu ficha de negocio?')) return;
-      supabase.from('cerca_listings').delete()
-        .eq('id', deleteOwnBtn.dataset.deleteOwn)
-        .eq('owner_id', currentUser.id)
-        .then(({ error }) => {
-          if (error) alert(error.message || 'No se pudo eliminar la ficha.');
-          else loadMySubmittedListings();
-          loadListings();
-        });
+      (async () => {
+        try {
+          const { data: listing, error: readError } = await supabase
+            .from('cerca_listings')
+            .select('photo_url,photo_urls')
+            .eq('id', deleteOwnBtn.dataset.deleteOwn)
+            .eq('owner_id', currentUser.id)
+            .single();
+          if (readError) throw readError;
+          const { error: deleteError } = await supabase.from('cerca_listings')
+            .delete().eq('id', deleteOwnBtn.dataset.deleteOwn).eq('owner_id', currentUser.id);
+          if (deleteError) throw deleteError;
+          const urls = Array.isArray(listing.photo_urls) && listing.photo_urls.length
+            ? listing.photo_urls : (listing.photo_url ? [listing.photo_url] : []);
+          const paths = urls.map(photoPathFromPublicUrl).filter(Boolean);
+          if (paths.length) {
+            const { error: photoError } = await supabase.storage.from('cerca-business-photos').remove(paths);
+            if (photoError) console.warn('La ficha se eliminó, pero alguna fotografía no pudo retirarse:', photoError.message);
+          }
+          await loadMySubmittedListings();
+          await loadListings();
+        } catch (error) {
+          alert(error.message || 'No se pudo eliminar la ficha.');
+        }
+      })();
       return;
     }
 
