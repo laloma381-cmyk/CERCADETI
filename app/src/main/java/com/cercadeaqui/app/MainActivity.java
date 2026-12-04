@@ -139,12 +139,19 @@ public class MainActivity extends Activity {
         });
 
         setContentView(webView);
-        webView.loadUrl(HOME);
+        if (!loadAuthCallback(getIntent() == null ? null : getIntent().getData())) {
+            webView.loadUrl(HOME);
+        }
     }
 
     private boolean handleNavigation(Uri uri) {
         String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
         String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
+
+        if ("cercadeaqui".equals(scheme)) {
+            loadAuthCallback(uri);
+            return true;
+        }
 
         if ("https".equals(scheme) &&
             (SITE_HOST.equals(host) || host.endsWith(".supabase.co"))) {
@@ -190,6 +197,34 @@ public class MainActivity extends Activity {
             new String[] { Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION },
             REQUEST_LOCATION
         );
+    }
+
+
+    private boolean loadAuthCallback(Uri uri) {
+        if (uri == null || !"cercadeaqui".equals(uri.getScheme()) || !"auth-callback".equals(uri.getHost())) {
+            return false;
+        }
+        if (webView == null) return true;
+        String target = HOME;
+        String fragment = uri.getEncodedFragment();
+        String query = uri.getEncodedQuery();
+        if (fragment != null && !fragment.isEmpty()) {
+            target += "#" + fragment;
+        } else if (query != null && !query.isEmpty()) {
+            target += "?" + query;
+        }
+        webView.loadUrl(target);
+        return true;
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        Uri data = intent == null ? null : intent.getData();
+        if (!loadAuthCallback(data) && webView != null) {
+            webView.loadUrl(HOME);
+        }
     }
 
     private void showOfflinePage() {
