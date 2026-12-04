@@ -215,8 +215,7 @@ function renderFeatured() {
         ${telHref ? `<a class="btn btn-call" href="tel:${esc(telHref)}">📞 Llamar</a>` : ''}
         ${phoneDigits ? `<a class="btn btn-whatsapp" href="https://wa.me/${phoneDigits}" target="_blank" rel="noopener noreferrer">💬 WhatsApp</a>` : ''}
         ${canFocus ? `<button type="button" class="btn btn-outline" data-focus-map="${esc(x.id)}">📍 Ver en mapa</button>` : ''}
-        <button type="button" class="btn btn-outline" data-focus-map="${esc(x.id)}">📍 Mapa</button>
-          <button type="button" class="btn btn-outline" data-open-detail="${esc(x.id)}">Ver ficha</button>
+        <button type="button" class="btn btn-outline" data-open-detail="${esc(x.id)}">Ver ficha</button>
       </div>
     </article>`;
   }).join('');
@@ -341,6 +340,7 @@ function renderListings() {
         <div class="business-actions">
           ${telHref ? `<a class="btn btn-call" href="tel:${esc(telHref)}" data-track="call_click" data-id="${esc(x.id)}">📞 Llamar</a>` : `<button type="button" class="btn btn-outline" disabled>Sin teléfono</button>`}
           ${phoneDigits ? `<a class="btn btn-whatsapp" href="https://wa.me/${phoneDigits}" target="_blank" rel="noopener noreferrer" data-track="whatsapp_click" data-id="${esc(x.id)}">💬 WhatsApp</a>` : `<button type="button" class="btn btn-outline" disabled>Sin WhatsApp</button>`}
+          <button type="button" class="btn btn-outline" data-focus-map="${esc(x.id)}">📍 Ver en mapa</button>
           <button type="button" class="btn btn-outline" data-open-detail="${esc(x.id)}">Ver ficha</button>
         </div>
       </article>`;
@@ -348,11 +348,6 @@ function renderListings() {
 
     cards.innerHTML = withAds(htmlCards);
     bindPhotoFallbacks(cards);
-    cards.querySelectorAll('[data-focus-map]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        if (focusMapListing(btn.dataset.focusMap)) $('localMap')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      });
-    });
   }
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
