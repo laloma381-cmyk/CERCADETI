@@ -25,6 +25,7 @@ let localMap = null;
 let ownCluster = null;
 let osmCluster = null;
 let locationMarker = null;
+let radiusCircle = null;
 let baseMapLayer = null;
 let activeMapStyle = 'liberty';
 let mapCenter = [...DEFAULT_CENTER];
@@ -457,6 +458,8 @@ export async function centerMapOnPlace(placeName, radiusKm = activeRadiusKm) {
   if (localMap) {
     const zoom = Math.max(12, Math.min(14, Math.round(14 - Math.log2(Math.max(1, activeRadiusKm)))));
     localMap.setView(center, zoom);
+    if (radiusCircle) radiusCircle.setLatLng(center).setRadius(activeRadiusKm * 1000);
+    else radiusCircle = window.L.circle(center, { radius: activeRadiusKm * 1000, color: '#1a73e8', weight: 1.5, opacity: .8, fillColor: '#1a73e8', fillOpacity: .07, interactive: false }).addTo(localMap);
     requestAnimationFrame(() => localMap?.invalidateSize({ pan: false }));
     if (locationMarker) {
       locationMarker.setLatLng(center).setPopupContent(`<b>${esc(activePlace)}</b> · Radio ${activeRadiusKm} km`);
@@ -481,6 +484,7 @@ export function centerOnUserGps(onLocate) {
         activePlace = 'Mi ubicación';
         mapCenter = here;
         if (localMap) {
+          if (radiusCircle) { localMap.removeLayer(radiusCircle); radiusCircle = null; }
           localMap.setView(here, 16);
           if (locationMarker) {
             locationMarker.setLatLng(here).setPopupContent('<b>Tu ubicación actual</b>');
