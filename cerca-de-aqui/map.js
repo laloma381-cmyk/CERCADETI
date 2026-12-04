@@ -573,12 +573,22 @@ export function initMap() {
   });
   $('closePoiSheetBtn')?.addEventListener('click', closePoiSheet);
   $('mapOpenFullBtn')?.addEventListener('click', () => {
+    const container = localMap.getContainer();
+    if (container.requestFullscreen) {
+      container.requestFullscreen().then(() => {
+        requestAnimationFrame(() => localMap?.invalidateSize({ pan: false }));
+      }).catch(() => setMapStatus('No se pudo abrir el mapa a pantalla completa en este navegador.'));
+      return;
+    }
     const c = localMap.getCenter();
     window.open(
       `https://www.openstreetmap.org/?mlat=${c.lat}&mlon=${c.lng}#map=${localMap.getZoom()}/${c.lat}/${c.lng}`,
       '_blank',
       'noopener,noreferrer'
     );
+  });
+  document.addEventListener('fullscreenchange', () => {
+    requestAnimationFrame(() => localMap?.invalidateSize({ pan: false }));
   });
 
   requestAnimationFrame(() => localMap.invalidateSize({ pan: false }));
