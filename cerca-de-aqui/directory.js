@@ -1185,6 +1185,11 @@ function wireNavigationAndFilters() {
   });
 
   window.focusBusinessCard = (id) => {
+    const rowIndex = filtered.findIndex((row) => String(row.id) === String(id));
+    if (rowIndex >= 0 && Math.floor(rowIndex / PAGE_SIZE) !== page) {
+      page = Math.floor(rowIndex / PAGE_SIZE);
+      renderListings();
+    }
     const cards = [...document.querySelectorAll('[data-business-card]')];
     cards.forEach((card) => card.classList.toggle('map-selected', card.dataset.businessCard === String(id)));
     const target = cards.find((card) => card.dataset.businessCard === String(id));
