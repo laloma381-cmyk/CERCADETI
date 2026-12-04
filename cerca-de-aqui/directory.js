@@ -74,7 +74,7 @@ let activeTab = 'explore'; // explore | featured
 let openNowOnly = false;
 let nearMeOnly = false;
 let userPos = null;
-let activeLocality = DEFAULT_LOCALITY;
+let activeLocality = '';
 let activeRadiusKm = DEFAULT_RADIUS_KM;
 let page = 0;
 let authMode = 'signin';
@@ -163,6 +163,16 @@ function applyDistances() {
 }
 
 function refreshFiltered() {
+  if (!activeLocality) {
+    filtered = [];
+    page = 0;
+    renderListings();
+    setOwnMapListings([]);
+    if ($('listingTitle')) $('listingTitle').textContent = 'Elige tu ciudad';
+    if ($('resultCount')) $('resultCount').textContent = 'Pulsa «Elegir ciudad» para buscar negocios en tu zona';
+    return;
+  }
+  if ($('listingTitle')) $('listingTitle').textContent = `Negocios cerca de ${activeLocality}`;
   const queryText = $('q')?.value || '';
   const parsed = parseSearch(queryText);
   const now = new Date();
@@ -968,12 +978,29 @@ function wireNavigationAndFilters() {
     }
   });
   $('applyLocationBtn')?.addEventListener('click', async () => {
-    activeLocality = $('localityInput').value.trim() || DEFAULT_LOCALITY;
+    const chosenPlace = $('localityInput').value.trim();
+    const msg = $('gpsMessage');
+    if (!chosenPlace) {
+      msg.textContent = 'Escribe primero una ciudad o un código postal de España.';
+      $('localityInput')?.focus();
+      return;
+    }
     activeRadiusKm = Number($('radiusRange').value) || DEFAULT_RADIUS_KM;
-    $('locationButton').textContent = `📍 ${activeLocality} · ${activeRadiusKm} km`;
-    $('locationPanel')?.classList.remove('show');
-    await centerMapOnPlace(activeLocality, activeRadiusKm);
-    refreshFiltered();
+    msg.textContent = 'Buscando esa localidad…';
+    try {
+      const center = await centerMapOnPlace(chosenPlace, activeRadiusKm);
+      activeLocality = chosenPlace;
+      userPos = { lat: center[0], lon: center[1] };
+      nearMeOnly = true;
+      $('btnNear')?.setAttribute('aria-pressed', 'true');
+      $('locationButton').textContent = `📍 ${activeLocality} · ${activeRadiusKm} km`;
+      $('locationPanel')?.classList.remove('show');
+      msg.textContent = 'Zona aplicada correctamente.';
+      applyDistances();
+      refreshFiltered();
+    } catch (err) {
+      msg.textContent = err.message || 'No se ha podido localizar esa ciudad. Comprueba el nombre e inténtalo de nuevo.';
+    }
   });
 
   // Theme toggle
