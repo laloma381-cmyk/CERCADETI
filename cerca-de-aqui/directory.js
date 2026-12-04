@@ -514,17 +514,27 @@ async function openOwnerListingEdit(id) {
 }
 
 async function ensureConsent(user) {
+  // A prior acceptance is not enough after the legal documents have changed.
   const { data, error } = await supabase
     .from('cerca_user_consents')
     .select('id')
     .eq('user_id', user.id)
+    .eq('terms_version', TERMS_VERSION)
+    .eq('privacy_version', PRIVACY_VERSION)
     .order('accepted_at', { ascending: false })
     .limit(1)
     .maybeSingle();
   if (error) throw error;
   if (data) return true;
+
+  // Migrate signup metadata only when it explicitly records these exact versions.
   const meta = user.user_metadata || {};
-  if (meta.cerca_terms_accepted === true && meta.cerca_privacy_acknowledged === true) {
+  if (
+    meta.cerca_terms_accepted === true &&
+    meta.cerca_privacy_acknowledged === true &&
+    meta.cerca_terms_version === TERMS_VERSION &&
+    meta.cerca_privacy_version === PRIVACY_VERSION
+  ) {
     await storeConsent(user.id, false);
     return true;
   }
