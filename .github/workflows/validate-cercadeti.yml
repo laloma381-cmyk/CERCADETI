@@ -55,7 +55,8 @@ jobs:
           android = Path("app/src/main/java/com/cercadeaqui/app/MainActivity.java").read_text(encoding="utf-8")
           checks = {
               "pagos y campañas directas desactivados": "PAYMENTS_ENABLED = false" in config and "DIRECT_CAMPAIGNS_ENABLED = false" in config,
-              "sin checkout, PayPal ni fichas premium en la interfaz": all(x not in app for x in ["campaignForm", "campPayment", "PayPal", "Ficha premium", "Destacados", "Anúnciate"]),
+              "sin checkout, PayPal ni fichas premium en la interfaz": all(x not in app for x in ["campaignForm", "campPayment", "PayPal", "Ficha premium", "Anúnciate"]),
+              "destacados gratuitos visibles en portada": 'id="featuredSection"' in app and "★ Negocios destacados" in app,
               "alta y gestión de fichas gratuitas": all(x in directory for x in ["cerca_submit_listing", "data-edit-own", "data-delete-own", "publication_status: 'pending'"]),
               "analítica desactivada": "function trackEvent() {" in directory and "cerca_track_event" not in directory,
               "publicidad solo AdSense y apagada": "adsenseEnabled: false" in ads_config and "DIRECT_CAMPAIGNS_ENABLED" not in ads_config,
