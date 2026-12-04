@@ -26,7 +26,7 @@ let ownCluster = null;
 let osmCluster = null;
 let locationMarker = null;
 let mapCenter = [...DEFAULT_CENTER];
-let activePlace = DEFAULT_LOCALITY;
+let activePlace = '';
 let activeRadiusKm = DEFAULT_RADIUS_KM;
 let activeMapFilter = 'Todos';
 let currentOwnListings = [];
@@ -231,7 +231,7 @@ export function setOwnMapListings(rows) {
 }
 
 export async function loadOsmPlaces(force = false) {
-  if (!localMap || localMap.getZoom() < 13) return;
+  if (!localMap || !activePlace || localMap.getZoom() < 13) return;
   const b = localMap.getBounds();
   const south = b.getSouth();
   const west = b.getWest();
@@ -362,22 +362,26 @@ export async function geocodeLocality(queryText) {
 }
 
 export async function centerMapOnPlace(placeName, radiusKm = activeRadiusKm) {
-  activePlace = placeName || DEFAULT_LOCALITY;
+  const requestedPlace = String(placeName || '').trim();
+  if (!requestedPlace) throw new Error('Escribe una ciudad o un código postal para buscar.');
+  activePlace = requestedPlace;
   activeRadiusKm = Number(radiusKm) || DEFAULT_RADIUS_KM;
-  if (!localMap) return;
-  try {
-    const center = await geocodeLocality(activePlace);
-    mapCenter = center;
+  const center = await geocodeLocality(activePlace);
+  mapCenter = center;
+  if (localMap) {
     const zoom = Math.max(12, Math.min(16, Math.round(16 - Math.log2(Math.max(1, activeRadiusKm)))));
     localMap.setView(center, zoom);
     requestAnimationFrame(() => localMap?.invalidateSize({ pan: false }));
     if (locationMarker) {
       locationMarker.setLatLng(center).setPopupContent(`<b>${esc(activePlace)}</b> · Radio ${activeRadiusKm} km`);
+    } else {
+      locationMarker = window.L.circleMarker(center, {
+        radius: 8, color: '#fff', weight: 3, fillColor: '#0E7C86', fillOpacity: 1,
+      }).addTo(localMap).bindPopup(`<b>${esc(activePlace)}</b> · Radio ${activeRadiusKm} km`);
     }
     loadOsmPlaces(true);
-  } catch (err) {
-    console.warn(err.message);
   }
+  return center;
 }
 
 export function centerOnUserGps(onLocate) {
@@ -418,7 +422,7 @@ export function initMap() {
     zoomControl: false,
     scrollWheelZoom: true,
     preferCanvas: true,
-  }).setView(DEFAULT_CENTER, 15);
+  }).setView(DEFAULT_CENTER, 5);
   window.cercaMap = localMap;
 
   // OpenStreetMap standard tiles: no API key, no branded watermark.
@@ -454,17 +458,10 @@ export function initMap() {
   localMap.addLayer(osmCluster);
   localMap.addLayer(ownCluster);
 
-  locationMarker = L.circleMarker(DEFAULT_CENTER, {
-    radius: 8,
-    color: '#fff',
-    weight: 3,
-    fillColor: '#0E7C86',
-    fillOpacity: 1,
-  })
-    .addTo(localMap)
-    .bindPopup('<b>Explorando Cerca de Ti</b>');
+  // No fijar una ciudad ni mostrar un marcador hasta que el usuario elija zona.
 
   localMap.on('moveend', () => {
+    if (!activePlace) return;
     showSearchAreaButton(true);
     clearTimeout(osmTimer);
     osmTimer = setTimeout(() => loadOsmPlaces(false), 750);
@@ -496,7 +493,6 @@ export function initMap() {
     );
   });
 
-  loadOsmPlaces(true);
   requestAnimationFrame(() => localMap.invalidateSize({ pan: false }));
   window.addEventListener('resize', () => {
     requestAnimationFrame(() => localMap?.invalidateSize({ pan: false }));
