@@ -1,4 +1,4 @@
-import { DEFAULT_CENTER, DEFAULT_LOCALITY, DEFAULT_RADIUS_KM } from './app-config.js';
+import { DEFAULT_CENTER, DEFAULT_RADIUS_KM } from './app-config.js';
 import { isOpenNow } from './search-utils.js';
 
 export const GOOGLE_PLACES_ENABLED = false;
@@ -326,9 +326,6 @@ function parseOsmElements(elements) {
 export async function geocodeLocality(queryText) {
   const coords = String(queryText || '').match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
   if (coords) return [Number(coords[1]), Number(coords[2])];
-  if (queryText.trim().toLowerCase() === 'pilar de la horadada') {
-    return [...DEFAULT_CENTER];
-  }
   const cacheKey = GEOCODE_CACHE_PREFIX + encodeURIComponent(queryText.trim().toLowerCase());
   try {
     const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
@@ -392,11 +389,16 @@ export function centerOnUserGps(onLocate) {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const here = [pos.coords.latitude, pos.coords.longitude];
+        activePlace = 'Mi ubicación';
         mapCenter = here;
         if (localMap) {
           localMap.setView(here, 16);
           if (locationMarker) {
             locationMarker.setLatLng(here).setPopupContent('<b>Tu ubicación actual</b>');
+          } else {
+            locationMarker = window.L.circleMarker(here, {
+              radius: 8, color: '#fff', weight: 3, fillColor: '#0E7C86', fillOpacity: 1,
+            }).addTo(localMap).bindPopup('<b>Tu ubicación actual</b>');
           }
           loadOsmPlaces(true);
         }
