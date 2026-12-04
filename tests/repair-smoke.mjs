@@ -80,3 +80,5 @@ try {
 } finally {
   await browser.close();
 }
+
+// Responsive smoke test revision: 2026-12-04.
