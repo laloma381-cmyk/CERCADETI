@@ -62,28 +62,16 @@ export async function loadAdminStats() {
   const host = $('adminStats');
   if (!host) return;
   try {
-    const [{ data: base }, { data: analytics }] = await Promise.all([
-      supabase.rpc('cerca_admin_dashboard_stats'),
-      supabase.rpc('cerca_admin_analytics_summary'),
-    ]);
-    const s = base || {};
-    const a = analytics || {};
-    host.innerHTML = `
-      <div class="admin-stat"><b>${Number(s.active_listings || 0)}</b><span>Negocios activos</span></div>
-      <div class="admin-stat"><b>${Number(s.pending_listings || 0)}</b><span>Pendientes revisión</span></div>
-      <div class="admin-stat"><b>${Number(s.registered_users || 0)}</b><span>Usuarios totales</span></div>
-      <div class="admin-stat"><b>${Number(a.page_views || 0)}</b><span>Visitas registradas</span></div>
-      <div class="admin-stat"><b>${Number(a.searches || 0)}</b><span>Búsquedas</span></div>
-      <div class="admin-stat"><b>${Number(a.call_clicks || 0) + Number(a.whatsapp_clicks || 0)}</b><span>Clics Llamar / WA</span></div>
-    `;
-  } catch {
-    const { data: base } = await supabase.rpc('cerca_admin_dashboard_stats');
+    const { data: base, error } = await supabase.rpc('cerca_admin_dashboard_stats');
+    if (error) throw error;
     const s = base || {};
     host.innerHTML = `
       <div class="admin-stat"><b>${Number(s.active_listings || 0)}</b><span>Negocios activos</span></div>
       <div class="admin-stat"><b>${Number(s.pending_listings || 0)}</b><span>Pendientes revisión</span></div>
       <div class="admin-stat"><b>${Number(s.registered_users || 0)}</b><span>Usuarios totales</span></div>
     `;
+  } catch (error) {
+    host.textContent = 'No se pudieron cargar las métricas del directorio.';
   }
 }
 
