@@ -421,23 +421,24 @@ export function initMap() {
   }).setView(DEFAULT_CENTER, 15);
   window.cercaMap = localMap;
 
-  const cartoTiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-    maxZoom: 20,
+  // OpenStreetMap standard tiles: no API key, no branded watermark.
+  const osmTiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
     attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors, &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>',
+      '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
   }).addTo(localMap);
   let tileErrors = 0;
-  let usingOsmFallback = false;
-  cartoTiles.on('tileerror', () => {
+  let usingTileFallback = false;
+  osmTiles.on('tileerror', () => {
     tileErrors += 1;
-    if (tileErrors >= 3 && !usingOsmFallback) {
-      usingOsmFallback = true;
-      localMap.removeLayer(cartoTiles);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    if (tileErrors >= 3 && !usingTileFallback) {
+      usingTileFallback = true;
+      localMap.removeLayer(osmTiles);
+      L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
       }).addTo(localMap);
-      setMapStatus('Usando el mapa alternativo de OpenStreetMap.');
+      setMapStatus('Usando el proveedor cartográfico alternativo de OpenStreetMap.');
     }
   });
 
