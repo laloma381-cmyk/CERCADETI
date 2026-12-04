@@ -1,4 +1,4 @@
-const VERSION = '20261204-13';
+const VERSION = '20261204-14';
 const CACHE = `cerca-de-ti-shell-${VERSION}`;
 const TILE_CACHE = 'cerca-de-ti-tiles-v3';
 const APP_SCOPE = self.registration.scope;
