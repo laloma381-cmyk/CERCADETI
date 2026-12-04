@@ -967,10 +967,14 @@ function wireNavigationAndFilters() {
     try {
       const pos = await centerOnUserGps();
       userPos = pos;
+      activeLocality = 'Mi ubicación';
+      activeRadiusKm = Number($('radiusRange').value) || DEFAULT_RADIUS_KM;
       nearMeOnly = true;
       $('btnNear')?.setAttribute('aria-pressed', 'true');
       $('localityInput').value = `${pos.lat.toFixed(5)}, ${pos.lon.toFixed(5)}`;
-      msg.textContent = 'Ubicación encontrada. Pulsa Aplicar zona.';
+      $('locationButton').textContent = `📍 Mi ubicación · ${activeRadiusKm} km`;
+      $('locationPanel')?.classList.remove('show');
+      msg.textContent = 'Ubicación aplicada correctamente.';
       applyDistances();
       refreshFiltered();
     } catch (err) {
