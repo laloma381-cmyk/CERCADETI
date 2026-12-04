@@ -36,15 +36,19 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           html = Path("cerca-de-aqui/index.html").read_text(encoding="utf-8")
+          mapjs = Path("cerca-de-aqui/map.js").read_text(encoding="utf-8")
+          directory = Path("cerca-de-aqui/directory.js").read_text(encoding="utf-8")
+          config = Path("cerca-de-aqui/app-config.js").read_text(encoding="utf-8")
           checks = {
               "sin iframe de Google Maps": "google.com/maps" not in html and 'id="googleLocalMap"' not in html,
               "contenedor Leaflet presente": 'id="localMap"' in html,
               "CSS de Leaflet": "leaflet@1.9.4/dist/leaflet.css" in html,
               "JavaScript de Leaflet": "leaflet@1.9.4/dist/leaflet.js" in html,
-              "cartografía CARTO basada en OpenStreetMap": "basemaps.cartocdn.com/rastertiles/voyager" in html and "openstreetmap.org/copyright" in html,
-              "carga de comercios y puntos de interés": "overpass-api.de/api/interpreter" in html and "loadOsmPlaces" in html,
-              "mapa inicializado": "initMap();" in html,
-              "centro por defecto de Pilar": "37.8657,-0.7906" in html,
+              "teselas gratuitas OSM sin CARTO ni clave": "tile.openstreetmap.org" in mapjs and "cartocdn.com" not in mapjs and "openstreetmap.org/copyright" in mapjs,
+              "consulta Overpass directa sin servidor Node": "overpass-api.de/api/interpreter" in mapjs and "/api/overpass" not in mapjs and "loadOsmPlaces" in mapjs,
+              "geocodificación Nominatim directa": "nominatim.openstreetmap.org/search" in mapjs and "/api/geocode" not in mapjs,
+              "mapa inicializado": "initMap();" in directory,
+              "centro por defecto de Pilar": "37.8657" in config and "-0.7906" in config,
           }
           for label, ok in checks.items():
               print(("OK" if ok else "ERROR") + " - " + label)
