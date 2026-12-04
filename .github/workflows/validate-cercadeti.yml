@@ -78,12 +78,17 @@ jobs:
           html = Path("cerca-de-aqui/index.html").read_text(encoding="utf-8")
           admin = Path("cerca-de-aqui/admin.js").read_text(encoding="utf-8")
           directory = Path("cerca-de-aqui/directory.js").read_text(encoding="utf-8")
+          mapjs = Path("cerca-de-aqui/map.js").read_text(encoding="utf-8")
+          ai = Path("cerca-de-aqui/ai-assistant.js").read_text(encoding="utf-8")
+          config = Path("cerca-de-aqui/app-config.js").read_text(encoding="utf-8")
           sql = Path("cerca-de-aqui/supabase/migrations/20261127150000_cerca_admin_catalogue_and_dashboard.sql").read_text(encoding="utf-8")
           checks = {
               "módulos JS enlazados": 'src="directory.js"' in html and 'src="admin.js"' in html,
-              "tarjetas con foto y acciones rápidas": "business-photo" in directory and "wa.me/" in directory and "Cómo llegar" in directory,
-              "búsqueda por categoría y texto": "categoryOK" in directory and "searchListings" in directory,
-              "pines sincronizados con filtros": "updateMarkers(filtered)" in directory,
+              "tarjetas con foto y acciones rápidas": "business-photo" in directory and "wa.me/" in directory and "Ver ficha" in directory,
+              "búsqueda por categoría y texto": "parseSearch" in directory and "catMatch" in directory and "scoreListing" in directory,
+              "pines sincronizados con filtros": "setOwnMapListings(filtered)" in directory,
+              "administración sin API Node": "/api/geocode" not in admin and "/api/health" not in admin and "/api/diagnostics" not in admin and "geocodeLocality" in admin,
+              "IA oculta y desactivada sin backend": "AI_ASSISTANT_ENABLED = false" in config and "if (!AI_ASSISTANT_ENABLED)" in ai and "/api/ai-assistant" not in ai,
               "creación directa solo admin": "cerca_admin_create_listing" in admin and "cerca_private.is_admin()" in sql,
               "panel con estadísticas de usuarios": "cerca_admin_dashboard_stats" in admin and "registered_users" in sql,
               "aprobación y rechazo": "cerca_admin_review_listing" in admin,
