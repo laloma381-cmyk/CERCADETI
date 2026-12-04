@@ -234,15 +234,17 @@ async function loadDiagnostics() {
   if (!box) return;
   box.textContent = 'Comprobando servicios reales…';
   try {
-    const [dbResult, sessionResult] = await Promise.all([
+    const [dbResult, sessionResult, photoResult, swRegistration] = await Promise.all([
       supabase.from('cerca_listings').select('id', { count: 'exact', head: true }),
       supabase.auth.getSession(),
+      supabase.storage.from('cerca-business-photos').list('', { limit: 1 }),
+      'serviceWorker' in navigator ? navigator.serviceWorker.getRegistration() : Promise.resolve(null),
     ]);
     const databaseOk = !dbResult.error;
     const sessionOk = !sessionResult.error;
-    const mapOk = Boolean(window.L && document.getElementById('localMap'));
-    const pwaOk = 'serviceWorker' in navigator;
-    const photosOk = Boolean(supabase.storage && supabase.storage.from('cerca-business-photos'));
+    const mapOk = Boolean(window.cercaMap && document.getElementById('localMap'));
+    const pwaOk = Boolean(swRegistration?.active);
+    const photosOk = !photoResult.error;
     box.innerHTML = `
       <div class="admin-row"><strong>Supabase · directorio</strong><span class="business-meta">${databaseOk ? '✅ Conectado' : '❌ ' + esc(dbResult.error.message)}</span></div>
       <div class="admin-row"><strong>Supabase Auth</strong><span class="business-meta">${sessionOk ? '✅ Disponible' : '❌ Error de sesión'}</span></div>
