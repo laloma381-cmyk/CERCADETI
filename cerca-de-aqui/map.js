@@ -40,13 +40,19 @@ function poiCategoryInfo(tags) {
   const shop = tags.shop || '';
   const amenity = tags.amenity || '';
   const highway = tags.highway || '';
-  if (highway === 'bus_stop') return { emoji: '🚌', group: 'Servicios', label: 'Parada de autobús' };
+  if (highway === 'bus_stop' || tags.public_transport === 'platform') return { emoji: '🚌', group: 'Transporte', label: 'Transporte público' };
+  if (tags.tourism) return { emoji: '📸', group: 'Turismo', label: 'Lugar de interés turístico' };
+  if (tags.historic) return { emoji: '🏛️', group: 'Cultura', label: 'Lugar histórico' };
+  if (tags.leisure) return { emoji: '🌳', group: 'Ocio', label: 'Ocio y espacios verdes' };
+  if (tags.natural) return { emoji: '🏞️', group: 'Naturaleza', label: 'Lugar natural' };
+  if (tags.railway || tags.aeroway) return { emoji: '🚉', group: 'Transporte', label: 'Estación / transporte' };
   if (/restaurant|cafe|bar|fast_food|pub|ice_cream/.test(amenity)) {
     return { emoji: '🍽️', group: 'Comer', label: 'Hostelería' };
   }
-  if (/pharmacy|doctors|dentist|clinic|hospital/.test(amenity)) {
+  if (/pharmacy|doctors|dentist|clinic|hospital|veterinary/.test(amenity)) {
     return { emoji: '💊', group: 'Salud', label: 'Salud / Farmacia' };
   }
+  if (/school|university|college|library|theatre|cinema|museum|arts_centre|community_centre|place_of_worship/.test(amenity)) return { emoji: '🎭', group: 'Cultura', label: 'Cultura y educación' };
   if (amenity === 'fuel') return { emoji: '⛽', group: 'Motor', label: 'Gasolinera' };
   if (/atm|bank/.test(amenity)) return { emoji: '🏦', group: 'Servicios', label: 'Cajero / Banco' };
   if (/car|tyres|motorcycle/.test(shop) || /car_repair/.test(tags.craft || '')) {
@@ -247,7 +253,7 @@ async function geocodeMissingOwnListingCoordinates() {
     for (const item of pending) {
       if (!currentOwnListings.includes(item)) continue;
       try {
-        const [lat, lon] = await geocodeLocality(`${item.address}, ${item.locality}, España`);
+        const [lat, lon] = await geocodeLocality(`${item.address}, ${item.locality}`);
         item.latitude = lat;
         item.longitude = lon;
         renderOwnMarkers();
@@ -304,14 +310,20 @@ export async function loadOsmPlaces(force = false) {
 
   try {
     const bbox = `${south},${west},${north},${east}`;
-    const query = `[out:json][timeout:18];(
+    const query = `[out:json][timeout:25];(
       node["name"]["shop"](${bbox});way["name"]["shop"](${bbox});
       node["name"]["amenity"~"restaurant|cafe|bar|fast_food|pub|ice_cream|pharmacy|doctors|dentist|clinic|hospital|fuel|atm|bank"](${bbox});
       way["name"]["amenity"~"restaurant|cafe|bar|fast_food|pub|ice_cream|pharmacy|doctors|dentist|clinic|hospital|fuel|atm|bank"](${bbox});
-      node["highway"="bus_stop"]["name"](${bbox});
+      node["highway"="bus_stop"]["name"](${bbox});way["highway"="bus_stop"]["name"](${bbox});
       node["name"]["craft"](${bbox});way["name"]["craft"](${bbox});
       node["name"]["office"](${bbox});way["name"]["office"](${bbox});
-    );out center 220;`;
+      node["name"]["tourism"](${bbox});way["name"]["tourism"](${bbox});
+      node["name"]["historic"](${bbox});way["name"]["historic"](${bbox});
+      node["name"]["leisure"](${bbox});way["name"]["leisure"](${bbox});
+      node["name"]["natural"](${bbox});way["name"]["natural"](${bbox});
+      node["name"]["public_transport"](${bbox});way["name"]["public_transport"](${bbox});
+      node["name"]["railway"~"station|halt|tram_stop"](${bbox});way["name"]["railway"~"station|halt|tram_stop"](${bbox});
+    );out center 500;`;
 
     let data = null;
     let lastError = null;
@@ -337,7 +349,7 @@ export async function loadOsmPlaces(force = false) {
       }
     }
     if (!data) throw (lastError || new Error('No se pudo consultar OpenStreetMap'));
-    const elements = data.elements.slice(0, 220);
+    const elements = data.elements.slice(0, 500);
     saveCachedOverpass(key, elements);
     currentOsmPois = parseOsmElements(elements);
     renderOsmMarkers();
@@ -393,7 +405,6 @@ export async function geocodeLocality(queryText) {
     format: 'jsonv2',
     addressdetails: '1',
     limit: '5',
-    countrycodes: 'es',
     q: String(queryText).trim().slice(0, 140),
   }).toString();
   const response = await fetch(url, {
