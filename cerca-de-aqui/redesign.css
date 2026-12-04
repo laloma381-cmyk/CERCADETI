@@ -1826,3 +1826,18 @@ html,body{background:#11110f;color:#f7f1df}
   font-size: .82rem;
   overflow-wrap: anywhere;
 }
+
+/* Negocios destacados visibles desde la portada */
+.featured-section{padding:14px 15px 4px;border-bottom:1px solid var(--line,#39352b)}
+.featured-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+.featured-heading h2{margin:0 0 4px;font-size:1.05rem;color:var(--text,#f7f1df)}
+.featured-heading .result-count{display:block;line-height:1.4}
+.featured-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px;padding:0 0 12px}
+.featured-business-card{min-width:0}
+.featured-business-card .business-photo-wrap{height:118px}
+.featured-business-card .business-photo{height:118px}
+@media(max-width:767px){
+ .featured-section{padding:12px 12px 2px}
+ .featured-results{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 0 12px;gap:10px}
+ .featured-business-card{flex:0 0 min(82vw,310px);scroll-snap-align:start}
+}
