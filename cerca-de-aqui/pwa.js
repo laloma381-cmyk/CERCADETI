@@ -68,8 +68,10 @@ export function initPWA() {
   // Service worker registration & update notice
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker
-      .register('./service-worker.js?v=20261203-3', { updateViaCache: 'none' })
+      .register('./service-worker.js?v=20261204-1', { scope: './', updateViaCache: 'none' })
       .then((reg) => {
+        // Check for a newer shell whenever the app starts; the worker itself is scope-relative.
+        reg.update().catch(() => {});
         reg.addEventListener('updatefound', () => {
           const newWorker = reg.installing;
           if (!newWorker) return;
@@ -81,7 +83,9 @@ export function initPWA() {
           });
         });
       })
-      .catch((err) => console.warn('SW registro:', err));
+      .catch(() => {
+        // The site remains usable in the browser if offline support is unavailable.
+      });
   }
 
   $('swReloadBtn')?.addEventListener('click', () => {
