@@ -126,7 +126,7 @@ async function loadAdminListings() {
           <span class="ad-badge" style="background:var(--primary-soft);color:var(--primary-dark)">${sourceLabel}</span>
         </div>
         <span class="business-meta">${esc(x.locality)} · ${esc(x.category)}${x.address ? ' · ' + esc(x.address) : ''}</span>
-        <span class="business-meta">Estado: <b>${esc(x.publication_status)}</b>${x.is_featured ? ' · ★ Destacado' : ''}</span>
+        <span class="business-meta">Estado: <b>${esc(x.publication_status)}</b>${x. ? '' : ''}</span>
         ${x.rejection_reason ? `<span class="field-error">Motivo rechazo: ${esc(x.rejection_reason)}</span>` : ''}
         <div class="admin-actions">
           ${pending ? `<button type="button" class="primary" data-adm-approve="${esc(x.id)}">Aprobar</button><button type="button" class="danger" data-adm-reject="${esc(x.id)}">Rechazar</button>` : ''}
