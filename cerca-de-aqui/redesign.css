@@ -1604,3 +1604,166 @@ textarea:focus-visible {
 #adBanner {
   display: none !important;
 }
+
+
+/* Repair responsive layout, safe areas and map status — 04/12/2026 */
+html { min-width: 320px; scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+body { min-width: 320px; width: 100%; }
+.app, .workspace, .drawer, .map-area, .results { min-width: 0; }
+.workspace { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); }
+.map-status {
+  position: absolute;
+  z-index: 8;
+  left: 50%;
+  bottom: 86px;
+  transform: translateX(-50%);
+  width: min(92%, 460px);
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
+}
+.detail-photo { display:block; width:100%; max-height:220px; object-fit:cover; border-radius:14px; margin-bottom:12px; }
+.detail-photo-fallback {
+  display:grid; place-items:center; width:100%; min-height:150px; margin-bottom:12px;
+  border-radius:14px; background:var(--primary-soft); color:var(--primary); font-size:44px;
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .app { height:100dvh; }
+  .app-header { padding:10px 14px; gap:10px; flex-wrap:wrap; }
+  .header-left { flex-wrap:wrap; }
+  .desktop-nav { gap:2px; }
+  .nav-pill { padding-inline:9px; font-size:13px; }
+  .workspace { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(260px, 38dvh) minmax(0,1fr); overflow:hidden; }
+  .map-area { border-right:0; border-bottom:1px solid var(--line); }
+  .drawer { min-height:0; }
+  .results { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 767px) {
+  html, body { height:100%; min-height:100%; overflow-x:hidden; }
+  body { overflow-y:auto; }
+  .app {
+    height:100dvh;
+    min-height:100dvh;
+    width:100%;
+    display:grid;
+    grid-template-rows:auto minmax(0,1fr) auto;
+    overflow:hidden;
+  }
+  .app-header {
+    position:relative;
+    display:flex;
+    align-items:flex-start;
+    flex-wrap:wrap;
+    gap:8px;
+    padding:10px 12px 9px;
+    padding-top:calc(10px + env(safe-area-inset-top));
+  }
+  .header-left {
+    width:100%;
+    min-width:0;
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:8px;
+  }
+  .brand { min-height:40px; font-size:19px; }
+  .search-wrap { order:initial; width:100%; max-width:none; min-height:48px; }
+  .search-wrap input { font-size:16px; }
+  .location-pill { order:initial; width:100%; max-width:none; min-height:44px; justify-content:flex-start; }
+  .app-header > div:last-child {
+    position:absolute;
+    top:calc(10px + env(safe-area-inset-top));
+    right:12px;
+    z-index:22;
+  }
+  .brand { padding-right:92px; }
+  .desktop-nav { display:none !important; }
+  .workspace {
+    display:flex;
+    flex-direction:column;
+    min-height:0;
+    overflow-y:auto;
+    overflow-x:hidden;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+  }
+  .map-area {
+    flex:0 0 clamp(240px, 32dvh, 340px);
+    width:100%;
+    min-height:240px;
+    max-height:340px;
+    border:0;
+    border-bottom:1px solid var(--line);
+  }
+  .map-area #localMap { min-height:240px; }
+  .map-top-bar { top:8px; left:8px; right:8px; overflow:hidden; }
+  .map-filter-row { max-width:100%; gap:5px; }
+  .map-chip { min-height:40px; padding-inline:12px; }
+  .map-controls-stack { right:8px; bottom:10px; flex-direction:column; align-items:flex-end; gap:6px; }
+  .map-action-btn { min-height:44px; font-size:12px; }
+  .map-status { bottom:74px; font-size:12px; }
+  .map-notice { display:none; }
+  .drawer {
+    flex:0 0 auto;
+    min-height:auto;
+    width:100%;
+    overflow:visible;
+  }
+  .drawer-head { padding:14px 14px 10px; align-items:center; }
+  .drawer-head h1 { font-size:18px; }
+  .chips, .filter-bar, .cerca-ad-slot { padding-left:14px; padding-right:14px; }
+  .chips { overflow-x:auto; max-width:100%; }
+  .filter-bar { flex-wrap:wrap; gap:7px; }
+  .filter-btn { min-height:44px; }
+  .results {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:12px;
+    flex:0 0 auto;
+    min-height:0;
+    overflow:visible;
+    padding:0 12px 18px;
+  }
+  .business-card { width:100%; min-width:0; }
+  .business-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .business-actions .btn { min-height:44px; min-width:0; }
+  .drawer-footer { padding:16px 14px 22px; }
+  .bottom-nav {
+    position:relative;
+    inset:auto;
+    display:grid;
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    width:100%;
+    min-height:62px;
+    padding:6px 6px calc(6px + env(safe-area-inset-bottom));
+    border-top:1px solid var(--line);
+    background:var(--surface);
+    z-index:30;
+  }
+  .bottom-tab { min-width:0; min-height:48px; font-size:11px; }
+  .bottom-tab .ico { font-size:19px; }
+  .panel { padding:0; }
+  .panel-card { width:100%; max-width:100%; max-height:calc(94dvh - env(safe-area-inset-top)); overflow-y:auto; border-radius:20px 20px 0 0; padding:18px 14px calc(18px + env(safe-area-inset-bottom)); }
+  .field input, .field select, .field textarea, input, select, textarea { max-width:100%; }
+  .cookie-banner { bottom:calc(70px + env(safe-area-inset-bottom)); max-height:55dvh; overflow:auto; }
+  .ai-chat-box { height:min(58dvh,480px); min-height:280px; }
+  .admin-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .map-poi-sheet { left:8px; right:8px; bottom:8px; max-width:none; }
+}
+@media (max-width: 380px) {
+  .app-header { padding-left:9px; padding-right:9px; }
+  .app-header > div:last-child { right:9px; }
+  .drawer-head { gap:8px; }
+  .drawer-head .btn { padding-inline:10px !important; font-size:12px; }
+  .bottom-nav { grid-template-columns:repeat(5,minmax(0,1fr)); padding-left:2px; padding-right:2px; }
+  .bottom-tab { font-size:10px; }
+  .business-actions { grid-template-columns:minmax(0,1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; transition-duration:.01ms !important; }
+}
