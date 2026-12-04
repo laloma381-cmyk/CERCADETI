@@ -739,10 +739,10 @@ function wireAuthForms() {
       await refreshSession();
       $('authModal')?.classList.remove('show');
     } catch (err) {
-      alert(
-        err.message ||
-          'No se pudo eliminar la cuenta automáticamente. Escríbenos a cercadetiapp2026@gmail.com.'
-      );
+      const reason = String(err.message || '');
+      alert(reason.includes('owner_account_transfer_required')
+        ? 'La cuenta propietaria no puede eliminarse hasta transferir la titularidad del proyecto.'
+        : (err.message || 'No se pudo eliminar la cuenta. Contacta con cercadetiapp2026@gmail.com.'));
     }
   });
 }
