@@ -40,7 +40,6 @@
 
     <nav class="desktop-nav" aria-label="Navegación principal de escritorio">
       <button type="button" class="nav-pill active" data-nav-tab="explore">Explorar</button>
-      <button type="button" class="nav-pill ai-pill" data-open-ai>🤖 Asistente IA</button>
       <button type="button" class="nav-pill" data-open-account>👤 Mi cuenta</button>
       <button type="button" class="nav-pill" data-admin-only data-open-admin hidden>🛡️ Gestor</button>
       <button type="button" class="nav-pill" data-pwa-install hidden>📲 Instalar</button>
@@ -144,7 +143,6 @@
   <!-- Barra inferior fija en móvil (< 768 px) -->
   <nav class="bottom-nav" aria-label="Navegación móvil">
     <button type="button" class="bottom-tab active" data-nav-tab="explore"><span class="ico">⌖</span>Explorar</button>
-    <button type="button" class="bottom-tab" data-open-ai><span class="ico">🤖</span>IA</button>
     <button type="button" class="bottom-tab" data-open-account><span class="ico">👤</span>Mi cuenta</button>
     <button type="button" class="bottom-tab" data-admin-only data-open-admin hidden><span class="ico">🛡️</span>Gestor</button>
   </nav>
@@ -175,7 +173,6 @@
   <div class="panel-card">
     <div class="panel-top"><h2>Menú de Cerca de Ti</h2><button type="button" class="close" data-close-panel="menuPanel" aria-label="Cerrar">✕</button></div>
     <div class="side-links">
-      <button type="button" data-open-ai onclick="document.getElementById('menuPanel').classList.remove('show')">🤖 Abrir Asistente IA gratuito</button>
       <button type="button" data-open-register onclick="document.getElementById('menuPanel').classList.remove('show')">🏪 Publicar mi negocio gratis</button>
       <a href="anunciate.html">🏪 Cómo publicar tu negocio gratis</a>
       <button type="button" data-pwa-install hidden onclick="document.getElementById('menuPanel').classList.remove('show')">📲 Instalar aplicación (PWA)</button>
@@ -198,31 +195,6 @@
   <div class="panel-card">
     <div class="panel-top"><h2 id="detailTitle">Ficha del negocio</h2><button type="button" class="close" data-close-panel="detailPanel" aria-label="Cerrar">✕</button></div>
     <div id="detailBody"></div>
-  </div>
-</div>
-
-<!-- Modal Asistente IA -->
-<div class="panel" id="aiPanel">
-  <div class="panel-card">
-    <div class="panel-top">
-      <div><h2>🤖 Asistente local con IA</h2><span class="result-count">Gratis · Conectado a los negocios reales del directorio</span></div>
-      <button type="button" id="aiCloseBtn" class="close" aria-label="Cerrar asistente IA">✕</button>
-    </div>
-    <div class="ai-chat-box">
-      <div class="ai-suggestions">
-        <button type="button" data-ai-prompt="¿Qué negocios destacados o restaurantes hay en mi zona?">🍽️ Restaurantes cerca</button>
-        <button type="button" data-ai-prompt="Necesito una farmacia o servicio de salud cercano">💊 Farmacias / Salud</button>
-        <button type="button" data-ai-prompt="Busco un profesional para reparaciones del hogar">🛠️ Hogar / Reformas</button>
-        <button type="button" data-ai-prompt="¿Cómo registro mi comercio gratis en Cerca de Ti?">🏪 Publicar gratis</button>
-      </div>
-      <div id="aiMessages" class="ai-messages" aria-live="polite">
-        <div class="ai-bubble bot">¡Hola! Soy el asistente de Cerca de Ti. Pregúntame qué comercio, restaurante o servicio necesitas encontrar en tu zona. (Protección RGPD: no envíes DNI ni datos bancarios).</div>
-      </div>
-      <form id="aiForm" class="ai-input-row">
-        <input id="aiInput" type="text" maxlength="600" placeholder="Ej. ¿Dónde puedo comer paella o buscar un taller?" aria-label="Escribe tu consulta para el asistente IA" required>
-        <button type="submit" id="aiSendBtn" class="action">Enviar</button>
-      </form>
-    </div>
   </div>
 </div>
 
