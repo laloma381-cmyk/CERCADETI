@@ -312,8 +312,8 @@ export async function loadOsmPlaces(force = false) {
     const bbox = `${south},${west},${north},${east}`;
     const query = `[out:json][timeout:25];(
       node["name"]["shop"](${bbox});way["name"]["shop"](${bbox});
-      node["name"]["amenity"~"restaurant|cafe|bar|fast_food|pub|ice_cream|pharmacy|doctors|dentist|clinic|hospital|fuel|atm|bank"](${bbox});
-      way["name"]["amenity"~"restaurant|cafe|bar|fast_food|pub|ice_cream|pharmacy|doctors|dentist|clinic|hospital|fuel|atm|bank"](${bbox});
+      node["name"]["amenity"~"restaurant|cafe|bar|fast_food|pub|ice_cream|pharmacy|doctors|dentist|clinic|hospital|veterinary|school|university|college|library|theatre|cinema|museum|arts_centre|community_centre|place_of_worship|fuel|atm|bank"](${bbox});
+      way["name"]["amenity"~"restaurant|cafe|bar|fast_food|pub|ice_cream|pharmacy|doctors|dentist|clinic|hospital|veterinary|school|university|college|library|theatre|cinema|museum|arts_centre|community_centre|place_of_worship|fuel|atm|bank"](${bbox});
       node["highway"="bus_stop"]["name"](${bbox});way["highway"="bus_stop"]["name"](${bbox});
       node["name"]["craft"](${bbox});way["name"]["craft"](${bbox});
       node["name"]["office"](${bbox});way["name"]["office"](${bbox});
@@ -509,7 +509,7 @@ export function initMap() {
     zoomControl: false,
     scrollWheelZoom: true,
     preferCanvas: true,
-  }).setView(DEFAULT_CENTER, 5);
+  }).setView([20, 0], 2);
   window.cercaMap = localMap;
 
   // Mapa de calles estándar: una sola capa, sin mosaicos híbridos externos.
