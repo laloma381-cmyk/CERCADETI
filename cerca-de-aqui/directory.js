@@ -21,7 +21,9 @@ import {
   centerMapOnPlace,
   centerOnUserGps,
   geocodeLocality,
+  reverseGeocode,
   initMap,
+  setMapSearchQuery,
   setOwnMapListings,
 } from './map.js';
 import { initCookieBanner } from './cookies-banner.js';
@@ -217,6 +219,7 @@ function renderFeatured() {
 }
 
 function refreshFiltered() {
+  setMapSearchQuery($('q')?.value || '');
   renderFeatured();
   if (!activeLocality) {
     filtered = [];
@@ -369,13 +372,16 @@ export async function loadListings() {
       // ignore
     }
   } catch (err) {
-    console.warn('Cargando caché local del directorio:', err?.message);
+    console.error('Cerca de Ti · error cargando el directorio:', err);
     try {
       const cached = localStorage.getItem(RECENT_CACHE_KEY);
       listings = cached ? JSON.parse(cached) : [];
     } catch {
       listings = [];
     }
+    if ($('resultCount')) $('resultCount').textContent = listings.length
+      ? `Mostrando ${listings.length} fichas guardadas sin conexión. Error del servidor: ${err.message || 'desconocido'}`
+      : `No se pudo conectar con el directorio: ${err.message || 'comprueba la conexión y los permisos de lectura'}`;
   }
   applyDistances();
   refreshFiltered();
@@ -744,7 +750,13 @@ function wireAuthForms() {
       }
 
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) throw error;
+      if (error) {
+        if (error.message === 'Invalid login credentials') {
+          throw new Error('El correo o la contraseña no coinciden. La cuenta de administrador existe y está confirmada; utiliza «He olvidado mi contraseña» para crear una nueva.');
+        }
+        if (/email not confirmed/i.test(error.message || '')) throw new Error('Tu correo todavía no está confirmado. Abre el último mensaje de confirmación de Supabase.');
+        throw error;
+      }
       if (!data.user?.email_confirmed_at) {
         await supabase.auth.signOut();
         throw new Error('Confirma primero tu correo electrónico desde el enlace recibido.');
@@ -775,13 +787,16 @@ function wireAuthForms() {
       $('authMessage').hidden = false;
       return;
     }
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: location.origin + location.pathname,
-    });
-    $('authMessage').textContent = error
-      ? error.message
-      : 'Si el correo existe, te hemos enviado un enlace para recuperar la contraseña.';
-    $('authMessage').className = error ? 'message error' : 'message ok';
+    try {
+      const redirectTo = new URL('./index.html', location.href).href;
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+      if (error) throw error;
+      $('authMessage').textContent = 'Te hemos enviado un enlace de recuperación si el correo está registrado. Ábrelo en este mismo dispositivo para establecer la nueva contraseña.';
+      $('authMessage').className = 'message ok';
+    } catch (error) {
+      $('authMessage').textContent = `No se pudo enviar el enlace: ${error.message || 'comprueba la conexión y Redirect URLs de Supabase'}`;
+      $('authMessage').className = 'message error';
+    }
     $('authMessage').hidden = false;
   });
 
@@ -794,15 +809,26 @@ function wireAuthForms() {
       $('authMessage').hidden = false;
       return;
     }
-    const { error } = await supabase.auth.updateUser({ password: p1 });
-    if (error) {
-      $('authMessage').textContent = error.message;
+    const saveButton = $('recoveryForm').querySelector('button[type="submit"]');
+    saveButton.disabled = true;
+    try {
+      const { error } = await supabase.auth.updateUser({ password: p1 });
+      if (error) throw error;
+      recoveryMode = false;
+      $('newPassword').value = '';
+      $('confirmPassword').value = '';
+      $('authMessage').textContent = 'Contraseña actualizada correctamente. Ya puedes iniciar sesión con la nueva contraseña.';
+      $('authMessage').className = 'message ok';
+      $('authMessage').hidden = false;
+      await refreshSession();
+      $('recoveryForm').hidden = true;
+      $('authForm').hidden = false;
+      $('authActions').hidden = false;
+    } catch (error) {
+      $('authMessage').textContent = `No se pudo cambiar la contraseña: ${error.message || 'el enlace puede haber caducado; solicita otro'}`;
       $('authMessage').className = 'message error';
       $('authMessage').hidden = false;
-      return;
-    }
-    recoveryMode = false;
-    await refreshSession();
+    } finally { saveButton.disabled = false; }
   });
 
   $('signOut')?.addEventListener('click', async () => {
@@ -1224,12 +1250,12 @@ function wireNavigationAndFilters() {
     try {
       const pos = await centerOnUserGps();
       userPos = pos;
-      activeLocality = 'Mi ubicación';
+      activeLocality = await reverseGeocode(pos.lat, pos.lon).catch(() => 'Mi ubicación');
       activeRadiusKm = Number($('radiusRange').value) || DEFAULT_RADIUS_KM;
       nearMeOnly = true;
       $('btnNear')?.setAttribute('aria-pressed', 'true');
-      $('localityInput').value = `${pos.lat.toFixed(5)}, ${pos.lon.toFixed(5)}`;
-      $('locationButton').textContent = `📍 Mi ubicación · ${activeRadiusKm} km`;
+      $('localityInput').value = activeLocality;
+      $('locationButton').textContent = `📍 ${activeLocality} · ${activeRadiusKm} km`;
       $('locationPanel')?.classList.remove('show');
       msg.textContent = 'Ubicación aplicada correctamente.';
       applyDistances();
@@ -1250,7 +1276,7 @@ function wireNavigationAndFilters() {
     msg.textContent = 'Buscando esa localidad…';
     try {
       const center = await centerMapOnPlace(chosenPlace, activeRadiusKm);
-      activeLocality = chosenPlace;
+      activeLocality = await reverseGeocode(center[0], center[1]).catch(() => chosenPlace);
       userPos = { lat: center[0], lon: center[1] };
       nearMeOnly = true;
       $('btnNear')?.setAttribute('aria-pressed', 'true');
@@ -1311,16 +1337,20 @@ async function boot() {
 
   trackEvent('page_view');
 
-  await refreshSession();
-  await loadListings();
-
+  // Listen before restoring the session so PASSWORD_RECOVERY cannot be missed.
   supabase.auth.onAuthStateChange((event) => {
     if (event === 'PASSWORD_RECOVERY') {
       recoveryMode = true;
-      openAuthModal('signin');
+      openAuthModal('signin', 'Enlace de recuperación validado. Escribe y confirma tu nueva contraseña.');
+      $('recoveryForm').hidden = false;
+      $('authForm').hidden = true;
+      $('googleSignInBtn').hidden = true;
+      $('authActions').hidden = true;
     }
     setTimeout(() => refreshSession(), 120);
   });
+  await refreshSession();
+  await loadListings();
 }
 
 boot();
