@@ -76,7 +76,8 @@ self.addEventListener('fetch', (event) => {
   if (url.hostname.includes('basemaps.cartocdn.com') ||
       url.hostname === 'tile.openstreetmap.org' ||
       url.hostname.endsWith('.tile.openstreetmap.org') ||
-      url.hostname === 'tile.openstreetmap.de' ||\n      url.hostname === 'tiles.maps.eox.at') {
+      url.hostname === 'tile.openstreetmap.de' ||
+      url.hostname === 'tiles.maps.eox.at') {
     event.respondWith(
       caches.open(TILE_CACHE).then(async (cache) => {
         const cached = await cache.match(request);
