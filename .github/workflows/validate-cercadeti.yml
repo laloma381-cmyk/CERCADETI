@@ -63,7 +63,7 @@ jobs:
               "AdSense exige señal TCF": "__tcfapi('addEventListener', 2" in ads and "tcString" in ads,
               "no hay identificadores publicitarios inventados": "ca-pub-" not in ads_config and "adsenseClient: ''" in ads_config,
               "fotos hasta tres y almacenamiento conectado": "adPhotos" in app and "cerca-business-photos" in directory and "photo_urls" in directory,
-              "selector sin ciudad impuesta": "DEFAULT_LOCALITY = ''" in config and 'id="localityInput"' in app,
+              "zona inicial Pilar de la Horadada a 5 km y selector editable": "Pilar de la Horadada" in config and "DEFAULT_RADIUS_KM = 5" in config and 'id="localityInput"' in app,
               "sin coordenadas fijas de Pilar": "37.8657" not in directory + mapjs + admin and "-0.7906" not in directory + mapjs + admin,
               "políticas RLS gratuitas y edición propia": "cerca_owner_updates_own_listings" in migration and "cerca_owner_deletes_own_listings" in migration and "plan = 'directory_free'" in migration,
               "tablas históricas de pago conservadas pero bloqueadas": "revoke all on table public.cerca_payment_reports" in migration and "drop table" not in migration.lower(),
