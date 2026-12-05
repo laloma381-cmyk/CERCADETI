@@ -68,7 +68,7 @@ jobs:
               "políticas RLS gratuitas y edición propia": "cerca_owner_updates_own_listings" in migration and "cerca_owner_deletes_own_listings" in migration and "plan = 'directory_free'" in migration,
               "tablas históricas de pago conservadas pero bloqueadas": "revoke all on table public.cerca_payment_reports" in migration and "drop table" not in migration.lower(),
               "fotos con aviso de difusión pública": "depósito público" in app and "aunque la ficha aún esté pendiente" in privacy,
-              "datos legales no inventados": "PENDIENTE:" in legal and "cercadetiapp2026@gmail.com" in legal,
+              "datos legales privados y sin datos personales publicados": all(x in legal for x in ["ownerName: ''", "taxId: ''", "legalAddress: ''", "contactEmail: 'cercadetiapp2026@gmail.com'"]),
               "PWA usa la misma versión de caché": re.search(r"VERSION = '([^']+)'", sw).group(1) in pwa,
               "manifest PWA standalone": manifest["display"] == "standalone" and manifest["scope"].startswith("./"),
               "APK Android con permisos y selector de fotos": "onShowFileChooser" in android and "onGeolocationPermissionsShowPrompt" in android and "MIXED_CONTENT_NEVER_ALLOW" in android,
