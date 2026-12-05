@@ -6,6 +6,12 @@ on:
     paths:
       - "cerca-de-aqui/**"
       - ".github/workflows/pages.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "cerca-de-aqui/**"
+      - "package.json"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:
@@ -24,6 +30,14 @@ jobs:
       - name: Descargar código
         uses: actions/checkout@v5
 
+      - name: Preparar Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Validar sintaxis completa del proyecto
+        run: npm run build
+
       - name: Comprobar archivos del sitio
         run: |
           test -s cerca-de-aqui/index.html
@@ -31,6 +45,9 @@ jobs:
           test -s cerca-de-aqui/admin.js
           node --check cerca-de-aqui/directory.js
           node --check cerca-de-aqui/admin.js
+          node --input-type=module -e "import { DEFAULT_LOCALITY, DEFAULT_RADIUS_KM } from './cerca-de-aqui/app-config.js'; if (!DEFAULT_LOCALITY.includes('Pilar de la Horadada') || DEFAULT_RADIUS_KM !== 5) process.exit(1);"
+          grep -q "20261205-15" cerca-de-aqui/pwa.js
+          grep -q "20261205-15" cerca-de-aqui/service-worker.js
 
       - name: Preparar GitHub Pages
         uses: actions/configure-pages@v5
@@ -41,6 +58,7 @@ jobs:
           path: ./cerca-de-aqui
 
   deploy:
+    if: github.event_name != 'pull_request'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

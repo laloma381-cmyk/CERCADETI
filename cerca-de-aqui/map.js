@@ -1,4 +1,4 @@
-import { DEFAULT_CENTER, DEFAULT_RADIUS_KM } from './app-config.js';
+import { DEFAULT_CENTER, DEFAULT_LOCALITY, DEFAULT_RADIUS_KM } from './app-config.js';
 import { isOpenNow } from './search-utils.js';
 
 export const GOOGLE_PLACES_ENABLED = false;
@@ -29,7 +29,7 @@ let radiusCircle = null;
 let baseMapLayer = null;
 let activeMapStyle = 'liberty';
 let mapCenter = [...DEFAULT_CENTER];
-let activePlace = '';
+let activePlace = DEFAULT_LOCALITY;
 let activeRadiusKm = DEFAULT_RADIUS_KM;
 let activeMapFilter = 'Todos';
 let activeMapSearch = '';
@@ -519,7 +519,7 @@ export function initMap() {
     preferCanvas: true,
     minZoom: 1,
     maxZoom: 19,
-  }).setView([20, 0], 2);
+  }).setView(DEFAULT_CENTER, DEFAULT_LOCALITY ? 13 : 2);
   window.cercaMap = localMap;
 
   // Base vectorial mundial OpenFreeMap (datos OpenStreetMap), sin clave ni facturación.
@@ -599,6 +599,8 @@ export function initMap() {
   document.addEventListener('fullscreenchange', () => {
     requestAnimationFrame(() => localMap?.invalidateSize({ pan: false }));
   });
+
+  if (activePlace) loadOsmPlaces(true);
 
   requestAnimationFrame(() => localMap.invalidateSize({ pan: false }));
   window.addEventListener('resize', () => {
