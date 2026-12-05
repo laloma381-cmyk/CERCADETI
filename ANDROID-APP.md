@@ -6,7 +6,7 @@ La aplicación Android usa el sitio oficial publicado en GitHub Pages dentro de 
 - Nombre visible: Cerca de Ti
 - Identificador de aplicación: `com.cercadeaqui.app` (se conserva para compatibilidad con el prototipo anterior)
 - Enlace de recuperación: `cercadeaqui://auth-callback` (añadido al manifiesto; falta añadirlo a las Redirect URLs permitidas en Supabase Auth para verificar el retorno desde correo).
-- Versión: 2.2.0
+- Versión: 2.2.1
 - Icono propio en dorado y negro.
 
 ## Funciones Android
