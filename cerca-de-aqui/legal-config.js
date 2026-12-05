@@ -1,13 +1,14 @@
 export const LEGAL_CONFIG = {
   brandName: 'Cerca de Ti, para Ti',
   shortName: 'Cerca de Ti',
-  ownerName: 'PENDIENTE: nombre completo o razón social del titular',
-  taxId: 'PENDIENTE: NIF/CIF del titular',
-  legalAddress: 'PENDIENTE: domicilio completo del titular',
+  // No se publican datos personales del titular en el frontend.
+  ownerName: '',
+  taxId: '',
+  legalAddress: '',
   contactEmail: 'cercadetiapp2026@gmail.com',
   contactPhone: '',
   domain: 'https://laloma381-cmyk.github.io/CERCADETI/',
-  legalVersion: '2026-12-04-v2',
-  lastUpdatedLabel: '4 de diciembre de 2026',
+  legalVersion: '2026-12-05-v3',
+  lastUpdatedLabel: '5 de diciembre de 2026',
   adsensePublisherId: '',
 };
