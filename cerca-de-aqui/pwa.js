@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
 
-// PWA shell cache version: 20261204-14 (keep aligned with service-worker.js).
+// PWA shell cache version: 20261205-15 (keep aligned with service-worker.js).
 let deferredPrompt = null;
 
 export function initPWA() {
@@ -69,7 +69,7 @@ export function initPWA() {
   // Service worker registration & update notice
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker
-      .register('./service-worker.js?v=20261204-14', { scope: './', updateViaCache: 'none' })
+      .register('./service-worker.js?v=20261205-15', { scope: './', updateViaCache: 'none' })
       .then((reg) => {
         // Check for a newer shell whenever the app starts; the worker itself is scope-relative.
         reg.update().catch(() => {});
