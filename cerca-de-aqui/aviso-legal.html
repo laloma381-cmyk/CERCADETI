@@ -17,35 +17,18 @@
     <article class="admin-row" style="background:var(--surface);padding:24px;gap:12px">
       <h1 style="margin:0">Aviso legal</h1>
       <p class="result-count" id="legalUpdated"></p>
-      <p>Este sitio ofrece un directorio gratuito de comercios y servicios locales. Los datos identificativos que exige la normativa de servicios de la sociedad de la información deben completarse con los datos reales del titular antes de considerar finalizada la publicación legal.</p>
-      <h2>Datos del titular</h2>
-      <ul>
-        <li><strong>Titular o razón social:</strong> <span id="legalOwner"></span></li>
-        <li><strong>NIF/CIF:</strong> <span id="legalTaxId"></span></li>
-        <li><strong>Domicilio:</strong> <span id="legalAddress"></span></li>
-        <li><strong>Correo de contacto:</strong> <a id="legalEmail" href="#"></a></li>
-        <li><strong>Dirección web:</strong> <a id="legalDomain" href="#"></a></li>
-      </ul>
-      <p><strong>Estado:</strong> la identificación completa del titular está pendiente de que el propietario facilite y confirme nombre/razón social, NIF/CIF y domicilio. No se han inventado esos datos.</p>
-      <h2>Condiciones del servicio</h2>
-      <p>La navegación, las búsquedas, el mapa y las fichas del directorio son gratuitos. La información de negocios puede ser aportada por sus titulares y se somete a moderación. Los datos cartográficos de OpenStreetMap pueden contener errores o estar desactualizados.</p>
-      <h2>Contacto</h2>
-      <p>Para consultas sobre el sitio: <a href="mailto:cercadetiapp2026@gmail.com">cercadetiapp2026@gmail.com</a>.</p>
+      <p>Este sitio ofrece un directorio de comercios y servicios locales. Por privacidad, esta página pública no muestra el DNI, domicilio particular, teléfono ni nombre completo del titular.</p>
+      <h2>Identificación y privacidad</h2>
+      <p>Los datos personales del titular no se incorporan al código público ni a las pantallas de la aplicación. Esta decisión de privacidad no sustituye las obligaciones de identificación que puedan resultar exigibles al prestador conforme a la normativa aplicable. Antes de activar actividades económicas, publicidad o pagos, debe revisarse el cumplimiento legal y, si procede, habilitar un canal o domicilio profesional adecuado.</p>
+      <h2>Contacto del servicio</h2>
+      <p>Para consultas sobre Cerca de Ti: <a href="mailto:cercadetiapp2026@gmail.com">cercadetiapp2026@gmail.com</a>.</p>
+      <h2>Funcionamiento</h2>
+      <p>La navegación, las búsquedas y el mapa utilizan servicios técnicos y fuentes cartográficas de terceros. La información de negocios puede ser aportada por sus titulares y se somete a moderación.</p>
     </article>
   </main>
   <script type="module">
     import { LEGAL_CONFIG } from './legal-config.js';
-    const text = (id, value) => { document.getElementById(id).textContent = value || 'Pendiente de completar por el titular'; };
     document.getElementById('legalUpdated').textContent = 'Versión ' + LEGAL_CONFIG.legalVersion + ' · ' + LEGAL_CONFIG.lastUpdatedLabel;
-    text('legalOwner', LEGAL_CONFIG.ownerName);
-    text('legalTaxId', LEGAL_CONFIG.taxId);
-    text('legalAddress', LEGAL_CONFIG.legalAddress);
-    const email = document.getElementById('legalEmail');
-    email.href = 'mailto:' + LEGAL_CONFIG.contactEmail;
-    email.textContent = LEGAL_CONFIG.contactEmail;
-    const domain = document.getElementById('legalDomain');
-    domain.href = LEGAL_CONFIG.domain;
-    domain.textContent = LEGAL_CONFIG.domain;
   </script>
 </body>
 </html>
