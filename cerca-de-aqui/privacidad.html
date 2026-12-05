@@ -16,10 +16,10 @@
     <article class="admin-row" style="background:var(--surface);padding:24px;gap:12px">
       <h1 style="margin:0">Política de privacidad</h1>
       <p class="result-count" id="legalUpdated"></p>
-      <p><strong>Importante:</strong> el nombre legal, NIF/CIF y domicilio del responsable están pendientes de completar por el titular. La dirección de contacto operativa es <a href="mailto:cercadetiapp2026@gmail.com">cercadetiapp2026@gmail.com</a>.</p>
+      <p><strong>Privacidad del titular:</strong> esta página no publica el DNI, domicilio particular, teléfono ni nombre completo del titular. El contacto operativo del servicio es <a href="mailto:cercadetiapp2026@gmail.com">cercadetiapp2026@gmail.com</a>.</p>
 
       <h2>1. Responsable del tratamiento</h2>
-      <p><strong>Titular:</strong> <span id="legalOwner"></span>. <strong>NIF/CIF:</strong> <span id="legalTaxId"></span>. <strong>Domicilio:</strong> <span id="legalAddress"></span>. <strong>Contacto:</strong> <a href="mailto:cercadetiapp2026@gmail.com">cercadetiapp2026@gmail.com</a>.</p>
+      <p>El responsable del tratamiento es el titular del servicio Cerca de Ti. Los datos personales de identificación del titular no se exponen en esta página pública. La información de contacto del servicio es <a href="mailto:cercadetiapp2026@gmail.com">cercadetiapp2026@gmail.com</a>.</p>
 
       <h2>2. Datos tratados</h2>
       <p>Según las funciones que utilices, pueden tratarse el correo electrónico de la cuenta, el nombre o alias que facilites, registros de aceptación de condiciones, datos comerciales que introduzcas voluntariamente en una ficha, fotografías del establecimiento y datos técnicos necesarios para mantener la sesión y proteger el servicio.</p>
@@ -57,11 +57,7 @@
   </main>
   <script type="module">
     import { LEGAL_CONFIG } from './legal-config.js';
-    const text = (id, value) => { document.getElementById(id).textContent = value || 'Pendiente de completar por el titular'; };
     document.getElementById('legalUpdated').textContent = 'Versión ' + LEGAL_CONFIG.legalVersion + ' · ' + LEGAL_CONFIG.lastUpdatedLabel;
-    text('legalOwner', LEGAL_CONFIG.ownerName);
-    text('legalTaxId', LEGAL_CONFIG.taxId);
-    text('legalAddress', LEGAL_CONFIG.legalAddress);
   </script>
 </body>
 </html>
